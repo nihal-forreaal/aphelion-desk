@@ -8,28 +8,21 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar -->
+    <!-- Left Sidebar (Codex-style clean rail) -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <defs>
-                <linearGradient id="orbRing" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#9BC6FF" />
-                  <stop offset="100%" stop-color="#4A8EF7" />
-                </linearGradient>
-              </defs>
-              <rect width="28" height="28" rx="8" fill="#161E2E" />
-              <rect x="0.5" y="0.5" width="27" height="27" rx="7.5" fill="none" stroke="rgba(255,255,255,0.08)" />
-              <ellipse cx="14" cy="14" rx="9.5" ry="4" transform="rotate(-28 14 14)" fill="none" stroke="url(#orbRing)" stroke-width="1.7" />
-              <circle cx="14" cy="14" r="3.3" fill="#E3EEFF" />
-              <circle cx="20.4" cy="10.4" r="1.65" fill="#4DD090" />
+            <svg viewBox="0 0 28 28" width="22" height="22">
+              <rect width="28" height="28" rx="8" fill="#2A2A2A" />
+              <ellipse cx="14" cy="14" rx="9" ry="3.8" transform="rotate(-28 14 14)" fill="none" stroke="#F2F2F2" stroke-width="1.65" />
+              <circle cx="14" cy="14" r="2.9" fill="#FFFFFF" />
+              <circle cx="20.2" cy="10.4" r="1.45" fill="#4ADE80" />
             </svg>
           </span>
           <span class="brand-name">Aphelion</span>
         </div>
-        <button class="icon-btn" id="btn-toggle-sidebar-rail" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <button class="icon-btn" id="btn-toggle-sidebar-rail" title="Hide sidebar" aria-label="Hide sidebar">
           <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <rect x="3" y="4" width="14" height="12" rx="2.5" />
             <path d="M7.5 4v12" />
@@ -39,223 +32,180 @@
 
       <div class="sidebar-actions">
         <button class="new-chat-btn" id="btn-new-chat" title="New chat (Ctrl+N)">
-          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <path d="M10 4.5v11M4.5 10h11" />
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.8 4.2l3 3L7 16H4v-3l8.8-8.8z" />
           </svg>
           <span>New chat</span>
-          <kbd class="kbd-hint">Ctrl N</kbd>
         </button>
 
         <div class="sidebar-search">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <circle cx="9" cy="9" r="5.2" />
-            <path d="M13.2 13.2L16.8 16.8" />
+          <svg viewBox="0 0 20 20" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="9" cy="9" r="5" />
+            <path d="M13 13l3.6 3.6" />
           </svg>
-          <input id="search-input" type="text" placeholder="Search chats..." autocomplete="off" />
-          <kbd class="kbd-hint">Ctrl K</kbd>
+          <input id="search-input" type="text" placeholder="Search" autocomplete="off" />
         </div>
       </div>
 
-      <nav class="chat-list" id="chat-list" aria-label="Conversations"></nav>
+      <nav class="chat-list" id="chat-list" aria-label="Chats"></nav>
 
-      <!-- Google Auth & Quota Card -->
+      <!-- Account Footer -->
       <div class="auth-panel" id="auth-panel">
+        <div class="quota-bars" id="quota-bars" hidden></div>
         <div class="auth-row">
-          <div class="avatar-chip" id="auth-avatar" aria-hidden="true">
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <circle cx="10" cy="7.5" r="3" />
-              <path d="M4.5 16c1.2-2.6 3.2-3.8 5.5-3.8s4.3 1.2 5.5 3.8" />
-            </svg>
-          </div>
+          <div class="avatar-chip" id="auth-avatar" aria-hidden="true">?</div>
           <div class="auth-meta">
-            <div class="auth-email-line">
-              <span class="status-dot" id="auth-dot"></span>
-              <div class="auth-email" id="auth-email">Checking sign-in...</div>
-            </div>
-            <div class="auth-sub" id="auth-sub">Official agy CLI session</div>
+            <div class="auth-email" id="auth-email">Connecting...</div>
+            <div class="auth-sub" id="auth-sub">Google account</div>
           </div>
           <button class="ghost-btn compact" id="btn-auth-action">Sign in</button>
         </div>
-        <div class="quota-bars" id="quota-bars" hidden></div>
+        <div class="sidebar-footer-links">
+          <button class="footer-link-btn" id="btn-settings">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10" cy="10" r="2.5" />
+              <path d="M10 3.2v1.4M10 15.4v1.4M5.2 5.2l1 1M13.8 13.8l1 1M3.2 10h1.4M15.4 10h1.4M5.2 14.8l1-1M13.8 6.2l1-1" />
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button class="footer-link-btn" id="btn-refresh" title="Refresh account and usage">
+            <svg viewBox="0 0 20 20" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.8 10a5.8 5.8 0 1 1-1.7-4.1" />
+              <path d="M15.8 4.2v3.3h-3.3" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Main Area -->
     <main class="workspace">
+      <!-- Minimal Top Bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" id="btn-toggle-sidebar" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <button class="icon-btn" id="btn-toggle-sidebar" title="Show sidebar" aria-label="Show sidebar">
             <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <rect x="3" y="4" width="14" height="12" rx="2.5" />
               <path d="M7.5 4v12" />
             </svg>
           </button>
-
-          <div class="select-wrap primary-select">
-            <select id="model-select" aria-label="Model">
-              <option value="gemini-4-hydrogen-medium">Gemini Hydrogen (Medium)</option>
-            </select>
-            <svg class="select-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.5 6.2L8 9.7l3.5-3.5" />
-            </svg>
-          </div>
-
-          <div class="select-wrap">
-            <select id="effort-select" aria-label="Reasoning effort">
-              <option value="low">Low effort</option>
-              <option value="medium" selected>Medium effort</option>
-              <option value="high">High effort</option>
-              <option value="xhigh">Extra effort</option>
-            </select>
-            <svg class="select-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.5 6.2L8 9.7l3.5-3.5" />
-            </svg>
-          </div>
-
-          <div class="select-wrap">
-            <select id="mode-select" aria-label="Agent mode" title="Controls how agy handles file edits and commands">
-              <option value="plan">Plan (safe)</option>
-              <option value="accept-edits">Accept edits</option>
-              <option value="auto">Auto</option>
-            </select>
-            <svg class="select-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.5 6.2L8 9.7l3.5-3.5" />
-            </svg>
-          </div>
+          <span class="chat-heading" id="chat-heading">New chat</span>
         </div>
 
         <div class="topbar-right">
-          <button class="chip-btn" id="btn-prompt-modal" title="System prompt for this chat">
+          <button class="folder-pill" id="btn-top-folder" title="Choose a project folder on your PC">
             <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 5.5h12M4 10h8M4 14.5h10" />
+              <path d="M3 6.2A1.7 1.7 0 0 1 4.7 4.5h3.5l1.6 1.8h5.5A1.7 1.7 0 0 1 17 8v6.3a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 14.3V6.2z" />
             </svg>
-            <span id="active-prompt-label">Default assistant</span>
-          </button>
-          <button class="icon-btn" id="btn-refresh" title="Refresh Google auth, models, and quota" aria-label="Refresh">
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 10a6 6 0 1 1-1.76-4.24" />
-              <path d="M16 4v3.5h-3.5" />
-            </svg>
-          </button>
-          <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="10" cy="10" r="2.6" />
-              <path d="M10 3v1.5M10 15.5V17M5.05 5.05l1.06 1.06M13.89 13.89l1.06 1.06M3 10h1.5M15.5 10H17M5.05 14.95l1.06-1.06M13.89 6.11l1.06-1.06" />
-            </svg>
+            <span id="workspace-badge">Select folder</span>
           </button>
         </div>
       </header>
 
-      <!-- Auth Banner (shown if signed out) -->
+      <!-- Sign-in Banner (only shown when signed out) -->
       <div class="auth-banner" id="auth-banner" hidden>
         <div class="auth-banner-copy">
-          <strong>Sign in with Google to start chatting.</strong>
-          <span>Aphelion uses your local official Antigravity CLI session — no API keys or raw credentials stored.</span>
+          <strong>Sign in with Google to get started</strong>
+          <span>Uses your local Antigravity sign-in. No API keys needed.</span>
         </div>
-        <button class="primary-btn" id="btn-banner-signin">Sign in with Google</button>
+        <button class="primary-btn" id="btn-banner-signin">Sign in</button>
       </div>
 
       <!-- Messages Canvas -->
       <section class="chat-scroll" id="chat-scroll">
         <div class="chat-column" id="chat-column">
           <div class="empty-state" id="empty-state">
-            <div class="empty-hero">
-              <div class="empty-mark" aria-hidden="true">
-                <svg viewBox="0 0 64 64" width="54" height="54">
-                  <defs>
-                    <linearGradient id="heroOrbit" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#A4CBFF" />
-                      <stop offset="100%" stop-color="#4A8EF7" />
-                    </linearGradient>
-                  </defs>
-                  <circle cx="32" cy="32" r="26" fill="rgba(99,164,255,0.06)" stroke="rgba(255,255,255,0.06)" />
-                  <ellipse cx="32" cy="32" rx="22" ry="8.8" transform="rotate(-28 32 32)" fill="none" stroke="url(#heroOrbit)" stroke-width="2.4" />
-                  <circle cx="32" cy="32" r="7" fill="#E3EEFF" />
-                  <circle cx="46" cy="24.5" r="3.4" fill="#4DD090" />
+            <h1>What can I help you build?</h1>
+            <p class="empty-sub">Ask a question, drop a file, or pick a project folder to work together.</p>
+
+            <div class="starter-pills">
+              <button class="starter-pill" data-prompt="Explain how async/await works in Python using a simple real-world example.">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h3v12H7a2.5 2.5 0 0 0-2.5 2" />
+                  <path d="M15.5 6.5A2.5 2.5 0 0 0 13 4h-3v12h3a2.5 2.5 0 0 1 2.5 2" />
+                  <path d="M4.5 6.5V16M15.5 6.5V16" />
                 </svg>
-              </div>
-              <h1>What are we building today?</h1>
-              <p>Fast, low-memory workspace powered by your Google-authenticated Antigravity session.</p>
-            </div>
-
-            <div class="starter-grid">
-              <button class="starter-card" data-prompt="Explain how async/await works internally in Python with a short runnable example.">
-                <span class="starter-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h3v12H7a2.5 2.5 0 0 0-2.5 2" />
-                    <path d="M15.5 6.5A2.5 2.5 0 0 0 13 4h-3v12h3a2.5 2.5 0 0 1 2.5 2" />
-                    <path d="M4.5 6.5V16M15.5 6.5V16" />
-                  </svg>
-                </span>
-                <strong>Explain a concept</strong>
-                <span>Async/await in Python with a clear example</span>
+                <span>Explain a topic</span>
               </button>
 
-              <button class="starter-card" data-prompt="Help me debug a piece of code. I will attach or paste it next — tell me what context helps most.">
-                <span class="starter-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M7.5 6.5L4 10l3.5 3.5M12.5 6.5L16 10l-3.5 3.5" />
-                    <path d="M10.8 5l-1.6 10" />
-                  </svg>
-                </span>
-                <strong>Debug code</strong>
-                <span>Attach a file and trace the root cause</span>
+              <button class="starter-pill" data-prompt="Help me find and fix a bug in my code. I will paste or attach the file next.">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7.5 6.5L4 10l3.5 3.5M12.5 6.5L16 10l-3.5 3.5" />
+                </svg>
+                <span>Fix a bug</span>
               </button>
 
-              <button class="starter-card" data-prompt="Write a clean, dependency-free utility function template and suggest tests to cover edge cases.">
-                <span class="starter-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 13.5V16h2.5l8-8L12 5.5l-8 8z" />
-                    <path d="M10.5 7l2.5 2.5" />
-                  </svg>
-                </span>
-                <strong>Draft code</strong>
-                <span>Generate clean helpers with edge-case tests</span>
+              <button class="starter-pill" data-prompt="Help me build a simple beginner-friendly script or mini app. Ask me what I want to make first.">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 4v12M4 10h12" />
+                </svg>
+                <span>Build something</span>
               </button>
             </div>
           </div>
+
           <div class="messages" id="messages"></div>
         </div>
       </section>
 
-      <button class="scroll-bottom-btn" id="btn-scroll-bottom" hidden title="Jump to latest" aria-label="Jump to latest">
+      <button class="scroll-bottom-btn" id="btn-scroll-bottom" hidden title="Scroll to bottom" aria-label="Scroll to bottom">
         <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10 4.5v11M5.5 11l4.5 4.5 4.5-4.5" />
         </svg>
       </button>
 
-      <!-- Composer -->
+      <!-- Codex-style Calm Rounded Composer -->
       <footer class="composer-wrap">
         <div class="composer-shell" id="composer-shell">
-          <div class="drop-overlay" id="drop-overlay" hidden>Drop files to attach</div>
+          <div class="drop-overlay" id="drop-overlay" hidden>Drop files here</div>
           <div class="attachment-strip" id="attachment-strip" hidden></div>
           <textarea
             id="composer-input"
             rows="1"
-            placeholder="Message Aphelion..."
+            placeholder="Ask anything, or describe what to build..."
             spellcheck="true"
           ></textarea>
           <div class="composer-bar">
             <div class="composer-left">
-              <button class="composer-tool-btn" id="btn-attach" title="Attach files">
-                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.5 9.5l-5.3 5.3a3.2 3.2 0 1 1-4.5-4.5l6.4-6.4a2.1 2.1 0 0 1 3 3l-6.4 6.4a1 1 0 1 1-1.4-1.4l5.6-5.6" />
+              <button class="circle-icon-btn" id="btn-attach" title="Add files" aria-label="Add files">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                  <path d="M10 4.5v11M4.5 10h11" />
                 </svg>
-                <span>Attach</span>
               </button>
-              <span class="workspace-badge" id="workspace-badge" hidden></span>
+
+              <!-- Simple 2-way Ask / Build toggle -->
+              <div class="mode-toggle" role="group" aria-label="Chat mode">
+                <button type="button" class="mode-btn active" data-mode="plan" title="Safe mode — answers questions without changing your files">Ask</button>
+                <button type="button" class="mode-btn" data-mode="accept-edits" title="Builder mode — can edit files in your project folder">Build</button>
+              </div>
+              <!-- Hidden select kept for state syncing -->
+              <select id="mode-select" hidden aria-hidden="true">
+                <option value="plan">Ask</option>
+                <option value="accept-edits">Build</option>
+                <option value="auto">Auto</option>
+              </select>
             </div>
+
             <div class="composer-right">
-              <span class="composer-hint" id="composer-hint">Enter to send · Shift+Enter newline</span>
-              <button class="send-btn stop" id="btn-stop" hidden title="Stop generating (Esc)">
-                <svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor">
+              <div class="select-wrap">
+                <select id="model-select" aria-label="Model">
+                  <option value="gemini-4-hydrogen-medium">Hydrogen · Medium</option>
+                </select>
+                <svg class="select-caret" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 6.2L8 9.7l3.5-3.5" />
+                </svg>
+              </div>
+
+              <button class="send-btn stop" id="btn-stop" hidden title="Stop (Esc)">
+                <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor">
                   <rect x="3" y="3" width="10" height="10" rx="2" />
                 </svg>
                 <span>Stop</span>
               </button>
-              <button class="send-btn" id="btn-send" title="Send message" aria-label="Send message" disabled>
-                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M10 15V5M5.5 9.5L10 5l4.5 4.5" />
+              <button class="send-btn" id="btn-send" title="Send (Enter)" aria-label="Send message" disabled>
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 15V5.2M5.8 9.4L10 5.2l4.2 4.2" />
                 </svg>
               </button>
             </div>
@@ -266,11 +216,82 @@
     </main>
   </div>
 
-  <!-- System Prompt Modal -->
+  <!-- Settings Modal (keeps all power features out of the way until needed) -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">Settings</h2>
+        <button class="icon-btn" data-close="settings-modal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body stack">
+        <div class="settings-section">
+          <h3>Project folder</h3>
+          <p class="hint">Pick a folder on your PC so Aphelion can read and work on your files.</p>
+          <div class="inline-row">
+            <input id="setting-workspace" type="text" readonly placeholder="No folder selected" />
+            <button class="ghost-btn" id="btn-pick-workspace">Choose</button>
+            <button class="ghost-btn" id="btn-clear-workspace">Clear</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Custom instructions</h3>
+          <p class="hint">Tell Aphelion how you like replies (optional).</p>
+          <div class="inline-row">
+            <input id="setting-prompt-name" type="text" readonly />
+            <button class="ghost-btn" id="btn-prompt-modal">Edit</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Thinking depth</h3>
+          <p class="hint">Higher depth thinks longer for tricky tasks.</p>
+          <div class="select-wrap full-width">
+            <select id="effort-select" aria-label="Thinking depth">
+              <option value="low">Quick (Low)</option>
+              <option value="medium" selected>Balanced (Medium)</option>
+              <option value="high">Thorough (High)</option>
+              <option value="xhigh">Deep (Extra)</option>
+            </select>
+            <svg class="select-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 6.2L8 9.7l3.5-3.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Preferences</h3>
+          <label class="switch-row">
+            <span>Press Enter to send</span>
+            <input type="checkbox" class="switch-input" id="setting-send-enter" />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch-row">
+            <span>Show reply speed and token count</span>
+            <input type="checkbox" class="switch-input" id="setting-show-usage" />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Connected tools</h3>
+          <div class="cli-list" id="cli-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button class="ghost-btn" data-close="settings-modal">Cancel</button>
+          <button class="primary-btn" id="btn-save-settings">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Instructions Modal -->
   <div class="modal-backdrop" id="prompt-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
       <div class="modal-header">
-        <h2 id="prompt-modal-title">System prompts</h2>
+        <h2 id="prompt-modal-title">Custom instructions</h2>
         <button class="icon-btn" data-close="prompt-modal" aria-label="Close">×</button>
       </div>
       <div class="modal-body split-modal">
@@ -280,65 +301,19 @@
         </div>
         <div class="prompt-editor">
           <label class="field">
-            <span>Preset name</span>
-            <input id="prompt-name-input" type="text" placeholder="e.g. TypeScript architect" />
+            <span>Name</span>
+            <input id="prompt-name-input" type="text" placeholder="e.g. Friendly teacher" />
           </label>
           <label class="field grow">
-            <span>Instructions (sent at the start of a chat)</span>
-            <textarea id="prompt-content-input" placeholder="Define tone, style, constraints, or coding conventions..."></textarea>
+            <span>How should Aphelion respond?</span>
+            <textarea id="prompt-content-input" placeholder="Example: Explain things simply using short steps and clear examples."></textarea>
           </label>
           <div class="modal-actions">
             <button class="ghost-btn danger" id="btn-delete-prompt" hidden>Delete</button>
             <div class="spacer"></div>
-            <button class="ghost-btn" id="btn-save-prompt">Save preset</button>
-            <button class="primary-btn" id="btn-apply-prompt">Use in this chat</button>
+            <button class="ghost-btn" id="btn-save-prompt">Save</button>
+            <button class="primary-btn" id="btn-apply-prompt">Use this</button>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div class="modal-backdrop" id="settings-modal" hidden>
-    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-      <div class="modal-header">
-        <h2 id="settings-modal-title">Settings</h2>
-        <button class="icon-btn" data-close="settings-modal" aria-label="Close">×</button>
-      </div>
-      <div class="modal-body stack">
-        <div class="settings-section">
-          <h3>Working folder</h3>
-          <p class="hint">Optional local folder used as context when running <code>agy</code>.</p>
-          <div class="inline-row">
-            <input id="setting-workspace" type="text" readonly placeholder="None selected (app default)" />
-            <button class="ghost-btn" id="btn-pick-workspace">Choose</button>
-            <button class="ghost-btn" id="btn-clear-workspace">Clear</button>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h3>Composer</h3>
-          <label class="switch-row">
-            <span>Send with Enter (Shift+Enter inserts a newline)</span>
-            <input type="checkbox" class="switch-input" id="setting-send-enter" />
-            <span class="switch-track" aria-hidden="true"></span>
-          </label>
-          <label class="switch-row">
-            <span>Show token count and timing under replies</span>
-            <input type="checkbox" class="switch-input" id="setting-show-usage" />
-            <span class="switch-track" aria-hidden="true"></span>
-          </label>
-        </div>
-
-        <div class="settings-section">
-          <h3>Detected local CLIs</h3>
-          <div class="cli-list" id="cli-list"></div>
-        </div>
-
-        <div class="modal-actions">
-          <div class="spacer"></div>
-          <button class="ghost-btn" data-close="settings-modal">Cancel</button>
-          <button class="primary-btn" id="btn-save-settings">Save settings</button>
         </div>
       </div>
     </div>
@@ -354,18 +329,17 @@
       <div class="modal-body stack">
         <label class="field">
           <span>Title</span>
-          <input id="rename-input" type="text" maxlength="80" placeholder="Enter chat title" />
+          <input id="rename-input" type="text" maxlength="80" placeholder="Enter a name for this chat" />
         </label>
         <div class="modal-actions">
           <div class="spacer"></div>
           <button class="ghost-btn" data-close="rename-modal">Cancel</button>
-          <button class="primary-btn" id="btn-confirm-rename">Save name</button>
+          <button class="primary-btn" id="btn-confirm-rename">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
   <div class="toast" id="toast" hidden></div>
 
   <script src="app.js"></script>

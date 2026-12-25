@@ -287,12 +287,12 @@
     const quotaEl = $("quota-bars");
     const avatar = $("auth-avatar");
 
-    dot.className = "status-dot";
+    if (dot) dot.className = "status-dot";
     if (!state.auth.cli_found) {
-      dot.classList.add("err");
-      email.textContent = "agy CLI not found";
-      sub.textContent = "Install Antigravity CLI to sign in";
-      actionBtn.textContent = "Check";
+      if (dot) dot.classList.add("err");
+      email.textContent = "CLI missing";
+      sub.textContent = "Install agy to sign in";
+      actionBtn.textContent = "Retry";
       avatar.textContent = "!";
       banner.hidden = false;
       quotaEl.hidden = true;
@@ -300,17 +300,15 @@
     }
 
     if (state.auth.signed_in) {
-      dot.classList.add("ok");
       email.textContent = state.auth.email || "Google connected";
-      sub.textContent = state.auth.method || "Google OAuth session";
+      sub.textContent = "Connected";
       actionBtn.textContent = "Sign out";
       const ch = (state.auth.email || "G").trim().charAt(0).toUpperCase();
       avatar.textContent = ch || "G";
       banner.hidden = true;
     } else {
-      dot.classList.add("warn");
       email.textContent = "Not signed in";
-      sub.textContent = "Sign in with Google via agy";
+      sub.textContent = "Google account";
       actionBtn.textContent = "Sign in";
       avatar.textContent = "?";
       banner.hidden = false;
@@ -361,13 +359,21 @@
     }
 
     $("effort-select").value = (state.activeChat && state.activeChat.effort) || state.settings.default_effort || "medium";
-    $("mode-select").value = (state.activeChat && state.activeChat.mode) || state.settings.default_mode || "plan";
+    const activeMode = (state.activeChat && state.activeChat.mode) || state.settings.default_mode || "plan";
+    $("mode-select").value = activeMode;
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === activeMode || (activeMode === "auto" && btn.dataset.mode === "accept-edits"));
+    });
   }
 
   function renderActivePromptLabel() {
     const pid = (state.activeChat && state.activeChat.prompt_id) || state.settings.default_prompt_id;
     const found = state.prompts.find((p) => p.id === pid);
-    $("active-prompt-label").textContent = found ? found.name : "Custom prompt";
+    const label = found ? found.name : "Custom";
+    const topEl = $("active-prompt-label");
+    if (topEl) topEl.textContent = label;
+    const setEl = $("setting-prompt-name");
+    if (setEl) setEl.value = label;
   }
 
   function renderWorkspaceBadge() {
@@ -379,7 +385,13 @@
       badge.title = ws;
       badge.hidden = false;
     } else {
-      badge.hidden = true;
+      badge.textContent = "Select folder";
+      badge.title = "Choose a project folder on your PC";
+      badge.hidden = false;
+    }
+    const heading = $("chat-heading");
+    if (heading) {
+      heading.textContent = (state.activeChat && state.activeChat.title) || "New chat";
     }
   }
 
@@ -489,8 +501,8 @@
     head.innerHTML =
       `<span class="msg-assistant-badge" aria-hidden="true">` +
         `<svg viewBox="0 0 20 20" width="13" height="13">` +
-          `<ellipse cx="10" cy="10" rx="7" ry="2.9" transform="rotate(-28 10 10)" fill="none" stroke="#66A8FF" stroke-width="1.5" />` +
-          `<circle cx="10" cy="10" r="2.1" fill="#DCEBFF" />` +
+          `<ellipse cx="10" cy="10" rx="7" ry="2.9" transform="rotate(-28 10 10)" fill="none" stroke="#F2F2F2" stroke-width="1.5" />` +
+          `<circle cx="10" cy="10" r="2" fill="#FFFFFF" />` +
         `</svg>` +
       `</span><span>${escapeHtml(modelName)}</span>`;
     wrap.appendChild(head);
@@ -603,12 +615,13 @@
     renderChatList();
     renderModels();
     renderActivePromptLabel();
+    renderWorkspaceBadge();
     renderMessages();
   }
 
   function startNewChatDraft() {
     if (state.streaming) {
-      showToast("Stop the active generation first.");
+      showToast("Stop the active reply first.");
       return;
     }
     state.activeChatId = null;
@@ -617,6 +630,7 @@
     renderChatList();
     renderModels();
     renderActivePromptLabel();
+    renderWorkspaceBadge();
     renderMessages();
     $("composer-input").focus();
   }
@@ -659,6 +673,7 @@
 
       state.activeChat = started.chat;
       state.activeChatId = started.chat.id;
+      renderWorkspaceBadge();
       state.messages.push(started.user_message);
       state.chats = await api().list_chats(state.searchQuery);
       renderChatList();
@@ -989,8 +1004,8 @@
     $("btn-banner-signin").addEventListener("click", handleAuthAction);
     $("btn-refresh").addEventListener("click", refreshLiveStatus);
 
-    // Starter cards
-    document.querySelectorAll(".starter-card").forEach((card) => {
+    // Starter pills & simple Ask/Build toggle
+    document.querySelectorAll(".starter-pill").forEach((card) => {
       card.addEventListener("click", () => {
         $("composer-input").value = card.dataset.prompt || "";
         autoResizeComposer();
@@ -998,6 +1013,30 @@
         $("composer-input").focus();
       });
     });
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mode = btn.dataset.mode;
+        $("mode-select").value = mode;
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        state.settings.default_mode = mode;
+        await api().update_settings({ default_mode: mode });
+        if (state.activeChatId) {
+          await api().update_chat_options(state.activeChatId, { mode });
+        }
+        showToast(mode === "plan" ? "Ask mode (won't edit files)" : "Build mode (can edit project files)");
+      });
+    });
+    const topFolderBtn = $("btn-top-folder");
+    if (topFolderBtn) {
+      topFolderBtn.addEventListener("click", async () => {
+        const dir = await api().pick_folder();
+        if (dir) {
+          state.settings = await api().update_settings({ workspace_dir: dir });
+          renderWorkspaceBadge();
+          showToast("Project folder selected");
+        }
+      });
+    }
 
     // Composer input & send/stop
     const input = $("composer-input");
@@ -1177,6 +1216,7 @@
       await api().rename_chat(cid, next);
       state.chats = await api().list_chats(state.searchQuery);
       if (state.activeChat && state.activeChat.id === cid) state.activeChat.title = next;
+      renderWorkspaceBadge();
       renderChatList();
       closeModal("rename-modal");
       showToast("Chat renamed");
