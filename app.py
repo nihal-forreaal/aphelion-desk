@@ -11,6 +11,7 @@ import webview
 from backend.agy_bridge import AgyBridge
 from backend.api import AphelionAPI
 from backend.db import AphelionDB
+from backend.discord_rpc import DiscordRPC
 
 
 def resource_path(rel: str) -> Path:
@@ -21,7 +22,8 @@ def resource_path(rel: str) -> Path:
 def main() -> None:
     db = AphelionDB()
     bridge = AgyBridge()
-    api = AphelionAPI(db, bridge)
+    rpc = DiscordRPC()
+    api = AphelionAPI(db, bridge, rpc)
 
     ui_index = resource_path("ui/index.html")
     icon_path = resource_path("ui/aphelion.ico")
@@ -39,6 +41,7 @@ def main() -> None:
     api._attach_window(window)
 
     def _on_closed() -> None:
+        rpc.close()
         bridge.stop_session()
         db.close()
 
@@ -59,6 +62,7 @@ def main() -> None:
     try:
         webview.start(**start_kwargs)
     finally:
+        rpc.close()
         bridge.stop_session()
         db.close()
 

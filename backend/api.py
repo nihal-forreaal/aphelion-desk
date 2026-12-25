@@ -12,6 +12,7 @@ import webview
 
 from backend.agy_bridge import AgyBridge, detect_clis
 from backend.db import AphelionDB
+from backend.discord_rpc import DiscordRPC
 
 MAX_INLINE_BYTES = 400 * 1024  # 400 KB inline text attachment cap
 BINARY_EXTS = {
@@ -23,13 +24,38 @@ BINARY_EXTS = {
 
 
 class AphelionAPI:
-    def __init__(self, db: AphelionDB, bridge: AgyBridge) -> None:
+    def __init__(self, db: AphelionDB, bridge: AgyBridge, rpc: DiscordRPC | None = None) -> None:
         self._db = db
         self._bridge = bridge
+        self._rpc = rpc
         self._window: webview.Window | None = None
         self._streaming_lock = threading.Lock()
         self._is_streaming = False
         self._models_cache: list[dict[str, str]] = []
+        self._sync_rpc_config()
+        self._update_rpc("Ready to build", self._mode_label(db.get_settings().get("default_mode", "plan")))
+
+    def _mode_label(self, mode: str) -> str:
+        return "Build mode" if mode in ("accept-edits", "auto") else "Ask mode"
+
+    def _sync_rpc_config(self) -> None:
+        if not self._rpc:
+            return
+        s = self._db.get_settings()
+        self._rpc.configure(
+            enabled=s.get("discord_rpc_enabled", "true") == "true",
+            client_id=s.get("discord_client_id", ""),
+        )
+
+    def _update_rpc(self, details: str, state: str) -> None:
+        if not self._rpc:
+            return
+        self._rpc.update(details, state)
+
+    def get_discord_status(self) -> dict[str, Any]:
+        if not self._rpc:
+            return {"enabled": False, "connected": False, "status": "Off", "has_client_id": False}
+        return self._rpc.get_status()
 
     def _attach_window(self, window: webview.Window) -> None:
         self._window = window
@@ -68,6 +94,7 @@ class AphelionAPI:
             "models": cached_models,
             "usage": cached_usage,
             "clis": detect_clis(),
+            "discord": self.get_discord_status(),
         }
 
     def refresh_status(self) -> dict[str, Any]:
@@ -113,7 +140,12 @@ class AphelionAPI:
 
     # --- Settings ---
     def update_settings(self, updates: dict[str, Any]) -> dict[str, str]:
-        return self._db.update_settings(updates or {})
+        s = self._db.update_settings(updates or {})
+        if any(k in (updates or {}) for k in ("discord_rpc_enabled", "discord_client_id")):
+            self._sync_rpc_config()
+        if "default_mode" in (updates or {}) and not self._is_streaming:
+            self._update_rpc("Ready to build", self._mode_label(s.get("default_mode", "plan")))
+        return s
 
     # --- System prompts ---
     def list_prompts(self) -> list[dict[str, Any]]:
@@ -133,6 +165,10 @@ class AphelionAPI:
         chat = self._db.get_chat(chat_id)
         if not chat:
             return {"chat": None, "messages": []}
+        s = self._db.get_settings()
+        share_title = s.get("discord_share_title", "false") == "true"
+        details = chat["title"] if share_title else "In a chat"
+        self._update_rpc(details, self._mode_label(chat.get("mode") or s.get("default_mode", "plan")))
         return {"chat": chat, "messages": self._db.list_messages(chat_id)}
 
     def rename_chat(self, chat_id: str, title: str) -> dict[str, Any] | None:
@@ -263,6 +299,7 @@ class AphelionAPI:
             )
             cwd = self._db.get_settings().get("workspace_dir") or ""
             conv_id = chat.get("agy_conversation_id")
+            self._update_rpc("Thinking...", f"{model_label} · {self._mode_label(mode)}")
 
             def _worker() -> None:
                 activities: list[dict[str, str]] = []
@@ -355,6 +392,14 @@ class AphelionAPI:
                 finally:
                     with self._streaming_lock:
                         self._is_streaming = False
+                    s_after = self._db.get_settings()
+                    share_t = s_after.get("discord_share_title", "false") == "true"
+                    latest_chat = self._db.get_chat(chat["id"])
+                    if latest_chat:
+                        det = latest_chat["title"] if share_t else "In a chat"
+                        self._update_rpc(det, self._mode_label(latest_chat.get("mode") or mode))
+                    else:
+                        self._update_rpc("Ready to build", self._mode_label(s_after.get("default_mode", "plan")))
 
             threading.Thread(target=_worker, daemon=True).start()
             return {

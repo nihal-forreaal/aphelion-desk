@@ -14,10 +14,9 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 28 28" width="22" height="22">
-              <rect width="28" height="28" rx="8" fill="#2A2A2A" />
-              <ellipse cx="14" cy="14" rx="9" ry="3.8" transform="rotate(-28 14 14)" fill="none" stroke="#F2F2F2" stroke-width="1.65" />
-              <circle cx="14" cy="14" r="2.9" fill="#FFFFFF" />
-              <circle cx="20.2" cy="10.4" r="1.45" fill="#4ADE80" />
+              <rect width="28" height="28" rx="7" fill="#1C1C1C" stroke="rgba(255,255,255,0.12)" />
+              <path d="M15.2 6.9A7.2 7.2 0 1 0 21.1 12.8" fill="none" stroke="#F5F5F5" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="19.1" cy="8.9" r="2.0" fill="#F5F5F5" />
             </svg>
           </span>
           <span class="brand-name">Aphelion</span>
@@ -270,6 +269,29 @@
             <span>Show reply speed and token count</span>
             <input type="checkbox" class="switch-input" id="setting-show-usage" />
             <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Discord Rich Presence</h3>
+          <p class="hint">Show what you're doing on Discord. Paste a free App ID from discord.com/developers/applications (optional asset name: <code>aphelion</code>).</p>
+          <div class="cli-row" style="margin-bottom:8px;">
+            <span>Status</span>
+            <span class="badge off" id="discord-status-badge">Off</span>
+          </div>
+          <label class="switch-row">
+            <span>Show Aphelion activity on Discord</span>
+            <input type="checkbox" class="switch-input" id="setting-discord-enabled" />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch-row">
+            <span>Share chat title publicly</span>
+            <input type="checkbox" class="switch-input" id="setting-discord-title" />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <label class="field" style="margin-top:8px;">
+            <span>Discord App ID</span>
+            <input id="setting-discord-id" type="text" inputmode="numeric" placeholder="e.g. 1234567890123456789" />
           </label>
         </div>
 

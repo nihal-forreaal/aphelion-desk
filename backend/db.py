@@ -63,6 +63,9 @@ DEFAULT_SETTINGS = {
     "workspace_dir": "",
     "send_on_enter": "true",
     "show_usage_stats": "true",
+    "discord_rpc_enabled": "true",
+    "discord_client_id": "",
+    "discord_share_title": "false",
 }
 
 

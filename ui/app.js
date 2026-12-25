@@ -501,8 +501,8 @@
     head.innerHTML =
       `<span class="msg-assistant-badge" aria-hidden="true">` +
         `<svg viewBox="0 0 20 20" width="13" height="13">` +
-          `<ellipse cx="10" cy="10" rx="7" ry="2.9" transform="rotate(-28 10 10)" fill="none" stroke="#F2F2F2" stroke-width="1.5" />` +
-          `<circle cx="10" cy="10" r="2" fill="#FFFFFF" />` +
+          `<path d="M10.9 4.9A5.2 5.2 0 1 0 15.1 9.1" fill="none" stroke="#F5F5F5" stroke-width="1.85" stroke-linecap="round" />` +
+          `<circle cx="13.7" cy="6.3" r="1.45" fill="#F5F5F5" />` +
         `</svg>` +
       `</span><span>${escapeHtml(modelName)}</span>`;
     wrap.appendChild(head);
@@ -855,10 +855,20 @@
   }
 
   // --- Settings Modal ---
-  function openSettingsModal() {
+  function renderDiscordBadge(status) {
+    const badge = $("discord-status-badge");
+    if (!badge || !status) return;
+    badge.textContent = status.status || "Off";
+    badge.className = "badge " + (status.connected ? "ok" : "off");
+  }
+
+  async function openSettingsModal() {
     $("setting-workspace").value = state.settings.workspace_dir || "";
     $("setting-send-enter").checked = state.settings.send_on_enter !== "false";
     $("setting-show-usage").checked = state.settings.show_usage_stats !== "false";
+    $("setting-discord-enabled").checked = state.settings.discord_rpc_enabled !== "false";
+    $("setting-discord-title").checked = state.settings.discord_share_title === "true";
+    $("setting-discord-id").value = state.settings.discord_client_id || "";
     $("cli-list").innerHTML = (state.clis || [])
       .map(
         (c) =>
@@ -866,6 +876,10 @@
           `<span class="badge ${c.found ? "ok" : "off"}">${c.found ? "Installed" : "Missing"}</span></div>`
       )
       .join("");
+    try {
+      const ds = await api().get_discord_status();
+      renderDiscordBadge(ds);
+    } catch (e) {}
     $("settings-modal").hidden = false;
   }
 
@@ -1200,6 +1214,9 @@
         workspace_dir: $("setting-workspace").value,
         send_on_enter: $("setting-send-enter").checked ? "true" : "false",
         show_usage_stats: $("setting-show-usage").checked ? "true" : "false",
+        discord_rpc_enabled: $("setting-discord-enabled").checked ? "true" : "false",
+        discord_share_title: $("setting-discord-title").checked ? "true" : "false",
+        discord_client_id: $("setting-discord-id").value.trim(),
       };
       state.settings = await api().update_settings(updates);
       renderWorkspaceBadge();

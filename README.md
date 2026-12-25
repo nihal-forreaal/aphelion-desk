@@ -12,6 +12,8 @@ No Electron runtime, no API keys to paste, and no raw credential files read or s
 - **Offline Markdown & code viewer** — Renders headings, tables, blockquotes, lists, inline code, and syntax-highlighted fenced code blocks with one-click copy buttons. Zero external CDN requests.
 - **File attachments & drag-and-drop** — Native Windows file picker plus drag-and-drop onto the composer (text files up to 400 KB are inlined safely over `stdin`).
 - **System prompt presets** — Built-in presets plus custom reusable prompts saved locally per chat or globally.
+- **Discord Rich Presence** — Pure-Python Windows named-pipe IPC client (zero extra dependencies). Enable it in **Settings → Discord Rich Presence** with a free App ID from the Discord Developer Portal (upload `ui/aphelion-logo.png` as asset name `aphelion`). Chat titles stay private unless you opt in.
+- **Simple geometric icon** — Minimal monochrome open-arc mark (`ui/aphelion.ico` and `ui/aphelion-logo.png`).
 - **Tiny footprint** — Standalone ~16.6 MB `.exe` using Windows 11's built-in Edge WebView2 runtime instead of bundling Chromium.
 
 ## Requirements
