@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Aphelion</title>
+  <link rel="stylesheet" href="vendor/fonts.css" />
+  <link rel="stylesheet" href="vendor/hljs-dark.min.css" />
+  <link rel="stylesheet" href="vendor/katex.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -66,14 +69,20 @@
             </svg>
             <span>Settings</span>
           </button>
-          <button class="footer-link-btn" id="btn-refresh" title="Refresh account and usage">
+          <button class="footer-link-btn" id="btn-stats" title="Usage stats & live PC monitor">
+            <svg viewBox="0 0 20 20" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 15.5V10M10 15.5V5M16 15.5V8.5" />
+            </svg>
+            <span>Stats</span>
+          </button>
+          <button class="footer-link-btn" id="btn-refresh" title="Refresh account and usage" aria-label="Refresh">
             <svg viewBox="0 0 20 20" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15.8 10a5.8 5.8 0 1 1-1.7-4.1" />
               <path d="M15.8 4.2v3.3h-3.3" />
             </svg>
-            <span>Refresh</span>
           </button>
         </div>
+        <div class="sys-telemetry" id="sys-telemetry" title="Live Aphelion memory & PC CPU usage"></div>
       </div>
     </aside>
 
@@ -260,8 +269,10 @@
       <div class="drawer-header">
         <div class="drawer-tabs" role="tablist">
           <button type="button" class="drawer-tab active" data-tab="files">Files</button>
-          <button type="button" class="drawer-tab" data-tab="changes">Changes <span class="tab-count" id="changes-count" hidden>0</span></button>
+          <button type="button" class="drawer-tab" data-tab="search">Search</button>
+          <button type="button" class="drawer-tab" data-tab="changes">Git <span class="tab-count" id="changes-count" hidden>0</span></button>
           <button type="button" class="drawer-tab" data-tab="terminal">Terminal</button>
+          <button type="button" class="drawer-tab" data-tab="preview">Preview</button>
         </div>
         <div class="drawer-actions">
           <button class="icon-btn" id="btn-ws-refresh" title="Refresh workspace" aria-label="Refresh workspace">
@@ -274,34 +285,62 @@
         </div>
       </div>
 
-      <!-- Files Tab -->
+      <!-- Files Tab (browse + full inline editor) -->
       <div class="drawer-pane" id="pane-files">
         <div class="pane-toolbar">
           <input id="ws-file-search" type="text" placeholder="Filter files..." autocomplete="off" />
-          <button class="ghost-btn compact" id="btn-open-explorer" title="Open folder in Windows Explorer">Explorer</button>
+          <button class="ghost-btn compact" id="btn-new-file" title="Create new file">+ New</button>
+          <button class="ghost-btn compact" id="btn-open-explorer" title="Open folder in Windows Explorer">Dir</button>
         </div>
         <div class="file-list" id="ws-file-list"></div>
         <div class="file-preview" id="ws-file-preview" hidden>
           <div class="preview-head">
             <span class="preview-path" id="ws-preview-path"></span>
             <div class="preview-actions">
+              <button class="ghost-btn compact" id="btn-preview-edit" title="Edit this file">Edit</button>
+              <button class="ghost-btn compact" id="btn-preview-save" hidden title="Save (Ctrl+S)">Save</button>
               <button class="ghost-btn compact" id="btn-preview-attach">Attach</button>
-              <button class="ghost-btn compact" id="btn-preview-close">Close</button>
+              <button class="ghost-btn compact danger" id="btn-preview-delete" title="Delete file">Del</button>
+              <button class="ghost-btn compact" id="btn-preview-close">×</button>
             </div>
           </div>
           <pre id="ws-preview-code"></pre>
+          <textarea id="ws-editor-textarea" class="ws-editor-textarea" spellcheck="false" hidden></textarea>
         </div>
       </div>
 
-      <!-- Changes (Git Diff) Tab -->
+      <!-- Search in Files Tab -->
+      <div class="drawer-pane" id="pane-search" hidden>
+        <div class="pane-toolbar">
+          <input id="ws-grep-input" type="text" placeholder="Search text across project files..." autocomplete="off" />
+          <button class="ghost-btn compact" id="btn-grep-run">Find</button>
+        </div>
+        <div class="file-list" id="ws-grep-results">
+          <div class="pane-empty">Type a keyword and press Enter to search every file.</div>
+        </div>
+      </div>
+
+      <!-- Changes (Full Git Control Center) Tab -->
       <div class="drawer-pane" id="pane-changes" hidden>
         <div class="pane-toolbar">
           <span class="git-branch" id="git-branch">No repo</span>
+          <button class="ghost-btn compact" id="btn-git-stage-all" title="Stage all changes">+ All</button>
+          <button class="ghost-btn compact" id="btn-git-pull" title="git pull">Pull</button>
+          <button class="ghost-btn compact" id="btn-git-push" title="git push">Push</button>
           <button class="ghost-btn compact" id="btn-review-diff" title="Ask AI to review current changes">Review</button>
+        </div>
+        <div class="git-commit-box">
+          <input id="git-commit-input" type="text" placeholder="Commit message..." autocomplete="off" />
+          <button class="ghost-btn compact" id="btn-git-ai-msg" title="Draft commit message with AI">AI</button>
+          <button class="primary-btn compact" id="btn-git-commit">Commit</button>
         </div>
         <div class="changes-list" id="git-changes-list"></div>
         <div class="diff-viewer" id="git-diff-viewer">
           <div class="pane-empty">Select a changed file to inspect its diff.</div>
+        </div>
+        <div class="git-log-wrap">
+          <div class="git-log-head">Recent commits</div>
+          <div class="git-log-list" id="git-log-list"></div>
         </div>
       </div>
 
@@ -325,6 +364,15 @@
           <button class="ghost-btn compact" id="btn-term-run">Run</button>
           <button class="ghost-btn compact danger" id="btn-term-stop" hidden>Stop</button>
         </div>
+      </div>
+
+      <!-- Live HTML Preview Tab -->
+      <div class="drawer-pane" id="pane-preview" hidden>
+        <div class="pane-toolbar">
+          <span class="git-branch" id="preview-source-label">No preview loaded</span>
+          <button class="ghost-btn compact" id="btn-preview-reload">Reload</button>
+        </div>
+        <iframe id="live-preview-frame" class="live-preview-frame" sandbox="allow-scripts" title="Live HTML Preview"></iframe>
       </div>
     </aside>
   </div>
@@ -501,8 +549,41 @@
     </div>
   </div>
 
+  <!-- Command Palette (Ctrl+Shift+P) -->
+  <div class="modal-backdrop" id="palette-modal" hidden>
+    <div class="modal palette-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input-wrap">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="9" cy="9" r="5.2" />
+          <path d="M13.2 13.2L16.8 16.8" />
+        </svg>
+        <input id="palette-input" type="text" placeholder="Type a command..." autocomplete="off" />
+        <kbd class="kbd-hint">Esc</kbd>
+      </div>
+      <div class="palette-list" id="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Stats & System Monitor Modal -->
+  <div class="modal-backdrop" id="stats-modal" hidden>
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+      <div class="modal-header">
+        <h2 id="stats-modal-title">Usage &amp; System</h2>
+        <button class="icon-btn" data-close="stats-modal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body stack" id="stats-modal-body">
+        <div class="pane-empty">Loading stats...</div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
+  <script src="vendor/highlight.min.js"></script>
+  <script src="vendor/katex.min.js"></script>
+  <script src="vendor/katex-auto-render.min.js"></script>
+  <script src="vendor/mermaid.min.js"></script>
   <script src="app.js"></script>
+  <script src="v3.js"></script>
 </body>
 </html>

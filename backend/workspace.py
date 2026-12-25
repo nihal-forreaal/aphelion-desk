@@ -114,6 +114,56 @@ def write_file(root_str: str, rel_path: str, content: str) -> dict[str, Any]:
     return {"ok": True, "path": clean.replace("\\", "/"), "size": target.stat().st_size}
 
 
+def delete_file(root_str: str, rel_path: str) -> dict[str, Any]:
+    clean = (rel_path or "").strip().lstrip("/\\")
+    if not clean:
+        return {"error": "No file specified."}
+    _, target = _safe_resolve(root_str, clean)
+    if not target.exists():
+        return {"error": "File not found."}
+    if target.is_dir():
+        return {"error": "Cannot delete a directory here."}
+    target.unlink()
+    return {"ok": True, "path": clean.replace("\\", "/")}
+
+
+def search_in_files(root_str: str, query: str, max_hits: int = 150) -> list[dict[str, Any]]:
+    q = (query or "").strip()
+    if not root_str or not q:
+        return []
+    root = Path(root_str)
+    if not root.is_dir():
+        return []
+    ql = q.lower()
+    hits: list[dict[str, Any]] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".git"))
+        for fname in sorted(filenames):
+            full = Path(dirpath) / fname
+            if full.suffix.lower() in BINARY_EXTS:
+                continue
+            try:
+                if full.stat().st_size > MAX_READ_BYTES:
+                    continue
+                text = full.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if ql not in text.lower():
+                continue
+            rel = full.relative_to(root).as_posix()
+            for lineno, line in enumerate(text.splitlines(), 1):
+                if ql in line.lower():
+                    hits.append({
+                        "path": rel,
+                        "name": fname,
+                        "line": lineno,
+                        "preview": line.strip()[:160],
+                    })
+                    if len(hits) >= max_hits:
+                        return hits
+    return hits
+
+
 def open_in_explorer(root_str: str) -> bool:
     if not root_str or not Path(root_str).exists():
         return False
@@ -212,6 +262,8 @@ def git_action(root_str: str, action: str, rel_path: str) -> dict[str, Any]:
         code, _, err = _git(root_str, ["add", "--", rel_path])
     elif action == "unstage":
         code, _, err = _git(root_str, ["restore", "--staged", "--", rel_path])
+    elif action == "stage_all":
+        code, _, err = _git(root_str, ["add", "-A"])
     elif action == "discard":
         # Remove untracked file or restore tracked file
         code, out, _ = _git(root_str, ["ls-files", "--error-unmatch", "--", rel_path])
@@ -227,6 +279,44 @@ def git_action(root_str: str, action: str, rel_path: str) -> dict[str, Any]:
     if code != 0:
         return {"error": err.strip() or "git command failed."}
     return {"ok": True}
+
+
+def git_commit(root_str: str, message: str) -> dict[str, Any]:
+    msg = (message or "").strip()
+    if not msg:
+        return {"error": "Enter a commit message."}
+    code, out, err = _git(root_str, ["commit", "-m", msg], timeout=25)
+    if code != 0:
+        return {"error": (err or out).strip() or "git commit failed."}
+    return {"ok": True, "output": out.strip()}
+
+
+def git_push(root_str: str) -> dict[str, Any]:
+    code, out, err = _git(root_str, ["push"], timeout=45)
+    if code != 0:
+        return {"error": (err or out).strip() or "git push failed."}
+    return {"ok": True, "output": (out or err).strip()}
+
+
+def git_pull(root_str: str) -> dict[str, Any]:
+    code, out, err = _git(root_str, ["pull"], timeout=45)
+    if code != 0:
+        return {"error": (err or out).strip() or "git pull failed."}
+    return {"ok": True, "output": (out or err).strip()}
+
+
+def git_log(root_str: str, limit: int = 12) -> list[dict[str, str]]:
+    if not root_str or not Path(root_str).is_dir():
+        return []
+    code, out, _ = _git(root_str, ["log", f"-n{limit}", "--pretty=format:%h%x09%s%x09%cr%x09%an"])
+    if code != 0 or not out.strip():
+        return []
+    items: list[dict[str, str]] = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 4:
+            items.append({"hash": parts[0], "subject": parts[1], "when": parts[2], "author": parts[3]})
+    return items
 
 
 # --- Integrated streaming terminal ---

@@ -4,19 +4,20 @@ A fast, lightweight Windows desktop AI coding studio — calm like Codex on the 
 
 No bundled Chromium, no API keys to paste, and no raw credential files read or stored.
 
-## What's in v2.0
+## What's in v3.0
 
-- **Multi-provider AI switching** — Seamlessly switch between **Google Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, and **Claude Code (`claude`)** right inside the composer. Uses only official local CLI binaries with real-time streaming.
-- **Calm Codex-style default workspace** — Neutral charcoal palette, minimal top bar, simple **Ask / Build** toggle, welcoming home screen, and a crisp white circular Send button.
-- **Collapsible Workspace Drawer (`Ctrl+E`)** with draggable split-pane resizer:
-  - **Files:** Searchable project file tree, syntax-highlighted preview, Explorer shortcut, one-click attach.
-  - **Changes (Git):** Live branch, modified/added/deleted files, color-coded unified diff viewer, Stage / Unstage / Undo, and one-click **Review** diff with AI.
-  - **Terminal:** Live streaming PowerShell runner, quick command chips, command history, Stop button, and automatic **Ask AI to fix** button on non-zero exit codes.
-- **Composer superpowers** — Type **`@`** to fuzzy-attach project files, or **`/`** for quick commands (`/new`, `/ask`, `/build`, `/files`, `/diff`, `/terminal`, `/export`, `/settings`).
-- **Pro chat & code controls** — Pin favorite chats, **Retry** assistant replies, **Edit & resend** user messages, **Save** any code block directly to your project folder, and **Export** chats to Markdown.
-- **Discord Rich Presence** — Pure-Python Windows named-pipe IPC client (zero extra dependencies). Configure your free Discord App ID in **Settings → Discord Rich Presence** (upload `ui/aphelion-logo.png` as asset name `aphelion`). Chat titles stay private unless opted in.
-- **Minimal monochrome logo** — Simple open-arc mark (`ui/aphelion.ico` and `ui/aphelion-logo.png`).
-- **Tiny footprint** — Standalone ~16.7 MB `.exe` powered by Windows 11's built-in Edge WebView2 runtime.
+- **Offline rendering engines (`ui/vendor/`)** — Bundled **Highlight.js** (multi-language syntax highlighting), **Mermaid.js** (live SVG diagrams in chat), **KaTeX** (LaTeX math typesetting), and **Inter + JetBrains Mono** fonts. Zero CDN requests at runtime.
+- **Multi-provider AI switching** — Switch between **Google Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, and **Claude Code (`claude`)** inside one custom frosted-glass popover (grouped models + inline Thinking depth bar).
+- **Full 5-tab Workspace Drawer (`Ctrl+E`, draggable resizer)**:
+  - **Files:** Browse, create (`+ New`), inline **Edit & Save (`Ctrl+S`)**, delete, Explorer shortcut, one-click attach.
+  - **Search:** Fast text search across all project files with line numbers and click-to-open.
+  - **Git:** Live branch, Stage / Stage All / Unstage / Undo, color-coded unified diff viewer, **Commit**, **AI Commit Message**, **Pull / Push**, recent commits log, and **Review** diff with AI.
+  - **Terminal:** Live streaming PowerShell runner with quick chips, history (`↑`/`↓`), Stop, and **Ask AI to fix** on failed commands.
+  - **Preview:** Sandboxed live HTML preview (`iframe srcdoc`) with Reload + **Preview** button on HTML code blocks in chat.
+- **Command Palette (`Ctrl+Shift+P`) & Usage Stats** — 17-action instant keyboard palette, local SQLite analytics (chats, messages, tokens by provider, top models), and live PC CPU / Aphelion RAM telemetry (`psutil`).
+- **11 Built-in Prompt Presets** — Coder, Reviewer, Bug detective, System architect, Test writer, Security auditor, Docs writer, Refactor coach, Performance tuner, Tutor, and Default.
+- **Native Windows 11 app** — Embedded PE metadata, dark titlebar (`#141414`), `AppUserModelID`, Start Menu + Desktop shortcuts, and Settings → Apps registration (`python install_windows.py`).
+- **Discord Rich Presence** — Pure-Python Windows named-pipe IPC client with **Test** and **Get ID** buttons inside Settings.
 
 ## Requirements
 

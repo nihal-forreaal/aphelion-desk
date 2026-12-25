@@ -23,7 +23,7 @@ SRC_EXE = ROOT / "dist" / "Aphelion.exe"
 SRC_ICO = ROOT / "ui" / "aphelion.ico"
 
 APP_NAME = "Aphelion"
-APP_VERSION = "2.2.1"
+APP_VERSION = "3.0.0"
 APP_DESC = "Aphelion AI Coding Studio"
 APP_ID = "nihal.aphelion.desktop"
 INSTALL_DIR = Path(os.environ["LOCALAPPDATA"]) / "Programs" / APP_NAME

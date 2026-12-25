@@ -6,9 +6,12 @@
     { cmd: "/new", desc: "Start a new chat" },
     { cmd: "/ask", desc: "Switch to Ask mode (read-only safe)" },
     { cmd: "/build", desc: "Switch to Build mode (edit project files)" },
-    { cmd: "/files", desc: "Open the project Files drawer" },
-    { cmd: "/diff", desc: "Open Git Changes & Diff viewer" },
+    { cmd: "/files", desc: "Open project Files & Editor drawer" },
+    { cmd: "/search", desc: "Search text across project files" },
+    { cmd: "/diff", desc: "Open Git Changes, Diff & Commits" },
     { cmd: "/terminal", desc: "Open the integrated Terminal" },
+    { cmd: "/preview", desc: "Open Live HTML Preview tab" },
+    { cmd: "/stats", desc: "Open Usage & System Monitor" },
     { cmd: "/export", desc: "Export current chat to Markdown" },
     { cmd: "/settings", desc: "Open Settings" },
   ];
@@ -685,6 +688,8 @@
     $("pane-files").hidden = tab !== "files";
     $("pane-changes").hidden = tab !== "changes";
     $("pane-terminal").hidden = tab !== "terminal";
+    if ($("pane-search")) $("pane-search").hidden = tab !== "search";
+    if ($("pane-preview")) $("pane-preview").hidden = tab !== "preview";
     refreshWorkspaceTab();
   }
 
@@ -920,8 +925,11 @@
     else if (cmd === "/ask") document.querySelector('.mode-btn[data-mode="plan"]').click();
     else if (cmd === "/build") document.querySelector('.mode-btn[data-mode="accept-edits"]').click();
     else if (cmd === "/files") toggleDrawer(true, "files");
+    else if (cmd === "/search") toggleDrawer(true, "search");
     else if (cmd === "/diff") toggleDrawer(true, "changes");
     else if (cmd === "/terminal") toggleDrawer(true, "terminal");
+    else if (cmd === "/preview") toggleDrawer(true, "preview");
+    else if (cmd === "/stats") $("btn-stats").click();
     else if (cmd === "/settings") openSettingsModal();
     else if (cmd === "/export") exportActiveChat();
   }

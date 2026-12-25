@@ -40,6 +40,8 @@ def main() -> None:
         "clr",
         "--collect-submodules",
         "webview",
+        "--hidden-import",
+        "psutil",
         "--exclude-module",
         "tkinter",
         "--exclude-module",

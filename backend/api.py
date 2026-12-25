@@ -299,6 +299,18 @@ class AphelionAPI:
         except Exception as exc:
             return {"error": str(exc)}
 
+    def ws_delete_file(self, rel_path: str) -> dict[str, Any]:
+        try:
+            return ws.delete_file(self._ws_dir(), rel_path)
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_search_files(self, query: str) -> list[dict[str, Any]]:
+        try:
+            return ws.search_in_files(self._ws_dir(), query)
+        except Exception:
+            return []
+
     def ws_open_explorer(self) -> bool:
         return ws.open_in_explorer(self._ws_dir())
 
@@ -316,6 +328,49 @@ class AphelionAPI:
             return ws.git_action(self._ws_dir(), action, rel_path)
         except Exception as exc:
             return {"error": str(exc)}
+
+    def ws_git_commit(self, message: str) -> dict[str, Any]:
+        try:
+            return ws.git_commit(self._ws_dir(), message)
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_git_push(self) -> dict[str, Any]:
+        try:
+            return ws.git_push(self._ws_dir())
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_git_pull(self) -> dict[str, Any]:
+        try:
+            return ws.git_pull(self._ws_dir())
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_git_log(self, limit: int = 12) -> list[dict[str, str]]:
+        return ws.git_log(self._ws_dir(), limit)
+
+    def get_analytics(self) -> dict[str, Any]:
+        return self._db.get_analytics()
+
+    def get_system_stats(self) -> dict[str, Any]:
+        try:
+            import os
+            import psutil
+            proc = psutil.Process(os.getpid())
+            mem_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+            vm = psutil.virtual_memory()
+            cpu = psutil.cpu_percent(interval=None)
+            return {
+                "ok": True,
+                "app_ram_mb": mem_mb,
+                "sys_cpu_pct": round(cpu, 1),
+                "sys_ram_pct": round(vm.percent, 1),
+                "sys_ram_free_gb": round(vm.available / (1024 ** 3), 1),
+                "sys_ram_total_gb": round(vm.total / (1024 ** 3), 1),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def ws_run_terminal(self, command: str) -> dict[str, Any]:
         cmd = (command or "").strip()

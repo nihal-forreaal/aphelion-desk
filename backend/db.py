@@ -53,6 +53,69 @@ DEFAULT_PROMPTS = [
         ),
         "is_builtin": 1,
     },
+    {
+        "id": "prompt-bug-detective",
+        "name": "Bug detective",
+        "content": (
+            "Focus strictly on root-cause analysis. List hypotheses ranked by likelihood, "
+            "pinpoint exact lines or conditions causing the failure, and propose the smallest safe fix."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-architect",
+        "name": "System architect",
+        "content": (
+            "Think in modular boundaries, data flows, failure modes, and tradeoffs. "
+            "Use concise Mermaid diagrams when architecture benefits from visualization."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-tests",
+        "name": "Test writer",
+        "content": (
+            "Write focused, deterministic unit and edge-case tests matching the project's existing test framework. "
+            "Avoid mocks unless needed for external I/O."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-security",
+        "name": "Security auditor",
+        "content": (
+            "Audit for injection, path traversal, auth bypass, secret exposure, SSRF, and unsafe deserialization. "
+            "Report exploit path, impact, and exact remediation."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-docs",
+        "name": "Docs writer",
+        "content": (
+            "Write clear, scannable documentation with runnable examples, concise parameter tables, "
+            "and zero marketing filler."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-refactor",
+        "name": "Refactor coach",
+        "content": (
+            "Simplify complex code without changing external behavior. Cut dead code, flatten deep nesting, "
+            "and keep edits surgical and readable."
+        ),
+        "is_builtin": 1,
+    },
+    {
+        "id": "prompt-perf",
+        "name": "Performance tuner",
+        "content": (
+            "Identify real CPU, memory, I/O, and algorithmic bottlenecks first. "
+            "Prefer measurable wins over premature micro-optimizations."
+        ),
+        "is_builtin": 1,
+    },
 ]
 
 DEFAULT_SETTINGS = {
@@ -320,6 +383,40 @@ class AphelionDB:
                 (chat_id, row["rowid"]),
             )
             return cur.rowcount
+
+    def get_analytics(self) -> dict[str, Any]:
+        with self._lock:
+            total_chats = self._conn.execute("SELECT COUNT(*) FROM chats").fetchone()[0]
+            total_msgs = self._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+            user_msgs = self._conn.execute("SELECT COUNT(*) FROM messages WHERE role='user'").fetchone()[0]
+            rows = self._conn.execute(
+                "SELECT meta_json FROM messages WHERE role='assistant'"
+            ).fetchall()
+            by_provider: dict[str, dict[str, int]] = {}
+            by_model: dict[str, int] = {}
+            total_tokens = 0
+            for r in rows:
+                try:
+                    m = json.loads(r["meta_json"] or "{}")
+                except Exception:
+                    continue
+                prov = m.get("provider") or "agy"
+                model = m.get("model_label") or m.get("model") or "Unknown"
+                toks = int(((m.get("usage") or {}).get("total_tokens")) or 0)
+                total_tokens += toks
+                p_entry = by_provider.setdefault(prov, {"replies": 0, "tokens": 0})
+                p_entry["replies"] += 1
+                p_entry["tokens"] += toks
+                by_model[model] = by_model.get(model, 0) + 1
+            top_models = sorted(by_model.items(), key=lambda x: x[1], reverse=True)[:5]
+            return {
+                "total_chats": total_chats,
+                "total_messages": total_msgs,
+                "user_messages": user_msgs,
+                "total_tokens": total_tokens,
+                "by_provider": by_provider,
+                "top_models": [{"name": k, "count": v} for k, v in top_models],
+            }
 
     # --- Messages ---
     def list_messages(self, chat_id: str) -> list[dict[str, Any]]:
