@@ -1609,6 +1609,16 @@
 
     // Settings modal
     $("btn-settings").addEventListener("click", openSettingsModal);
+    $("btn-discord-portal").addEventListener("click", () => api().open_url("https://discord.com/developers/applications"));
+    $("btn-discord-test").addEventListener("click", async () => {
+      const enabled = $("setting-discord-enabled").checked;
+      const cid = $("setting-discord-id").value.trim();
+      state.settings.discord_rpc_enabled = enabled ? "true" : "false";
+      state.settings.discord_client_id = cid;
+      const st = await api().test_discord_rpc(enabled, cid);
+      renderDiscordBadge(st);
+      showToast(st.connected ? "Connected to Discord!" : (st.status || "Not connected"));
+    });
     $("btn-pick-workspace").addEventListener("click", async () => { const dir = await api().pick_folder(); if (dir) $("setting-workspace").value = dir; });
     $("btn-clear-workspace").addEventListener("click", () => { $("setting-workspace").value = ""; });
     $("btn-save-settings").addEventListener("click", async () => {

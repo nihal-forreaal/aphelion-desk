@@ -85,6 +85,11 @@ class DiscordRPC:
                 "has_client_id": bool(self._client_id),
             }
 
+    def connect_now(self) -> dict[str, Any]:
+        """Attempt an immediate connection and return live status."""
+        self._try_connect()
+        return self.get_status()
+
     def close(self) -> None:
         self._stop_event.set()
         with self._lock:
@@ -122,6 +127,7 @@ class DiscordRPC:
         if not self._pipe:
             return
         activity = {
+            "type": 0,
             "details": self._last_activity["details"],
             "state": self._last_activity["state"],
             "timestamps": {"start": self._start_ts},
@@ -136,6 +142,17 @@ class DiscordRPC:
             "nonce": str(uuid.uuid4()),
         }
         self._write_packet(self._pipe, OP_FRAME, payload)
+        # Drain Discord's ACK frame so the named pipe buffer never backs up
+        try:
+            op, resp = self._read_packet(self._pipe)
+            if op == OP_CLOSE or resp.get("evt") == "ERROR":
+                msg = ((resp.get("data") or {}).get("message") or resp.get("message") or "Discord closed connection")
+                self._status_text = str(msg)[:42]
+                raise EOFError(msg)
+        except EOFError:
+            raise
+        except Exception:
+            pass
 
     def _disconnect_locked(self) -> None:
         pipe = self._pipe
@@ -166,13 +183,13 @@ class DiscordRPC:
 
         try:
             self._write_packet(pipe, OP_HANDSHAKE, {"v": 1, "client_id": cid})
-            _, resp = self._read_packet(pipe)
-            if resp.get("evt") == "ERROR":
-                msg = ((resp.get("data") or {}).get("message") or "Invalid App ID")
+            op, resp = self._read_packet(pipe)
+            if op == OP_CLOSE or resp.get("evt") == "ERROR":
+                msg = ((resp.get("data") or {}).get("message") or resp.get("message") or "Invalid App ID")
                 pipe.close()
                 with self._lock:
                     self._connected = False
-                    self._status_text = msg[:40]
+                    self._status_text = str(msg)[:42]
                 return
             with self._lock:
                 if not self._enabled or self._client_id != cid:

@@ -70,6 +70,25 @@ class AphelionAPI:
             return {"enabled": False, "connected": False, "status": "Off", "has_client_id": False}
         return self._rpc.get_status()
 
+    def test_discord_rpc(self, enabled: bool, client_id: str) -> dict[str, Any]:
+        self._db.update_settings({
+            "discord_rpc_enabled": "true" if enabled else "false",
+            "discord_client_id": (client_id or "").strip(),
+        })
+        if not self._rpc:
+            return {"enabled": False, "connected": False, "status": "Off", "has_client_id": False}
+        self._rpc.configure(enabled=bool(enabled), client_id=client_id or "")
+        if enabled and (client_id or "").strip().isdigit():
+            return self._rpc.connect_now()
+        return self._rpc.get_status()
+
+    def open_url(self, url: str) -> bool:
+        import webbrowser
+        if str(url).startswith(("https://discord.com/", "https://github.com/", "https://antigravity.google/")):
+            webbrowser.open(str(url))
+            return True
+        return False
+
     def _emit(self, payload: dict[str, Any]) -> None:
         win = self._window
         if not win:
