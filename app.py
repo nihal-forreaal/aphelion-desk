@@ -41,8 +41,7 @@ def main() -> None:
     api._attach_window(window)
 
     def _on_closed() -> None:
-        rpc.close()
-        bridge.stop_session()
+        api._shutdown()
         db.close()
 
     window.events.closed += _on_closed
@@ -62,8 +61,7 @@ def main() -> None:
     try:
         webview.start(**start_kwargs)
     finally:
-        rpc.close()
-        bridge.stop_session()
+        api._shutdown()
         db.close()
 
 

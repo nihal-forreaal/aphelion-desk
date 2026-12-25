@@ -56,6 +56,7 @@ DEFAULT_PROMPTS = [
 ]
 
 DEFAULT_SETTINGS = {
+    "default_provider": "agy",
     "default_model": "gemini-4-hydrogen-medium",
     "default_effort": "medium",
     "default_mode": "plan",
@@ -87,6 +88,7 @@ class AphelionDB:
                     id TEXT PRIMARY KEY,
                     title TEXT NOT NULL,
                     agy_conversation_id TEXT,
+                    provider TEXT DEFAULT 'agy',
                     model TEXT,
                     effort TEXT,
                     mode TEXT,
@@ -141,6 +143,10 @@ class AphelionDB:
                     "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
                     (k, v),
                 )
+            # Safe schema migration for existing Aphelion v1.x DBs
+            cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(chats)").fetchall()}
+            if "provider" not in cols:
+                self._conn.execute("ALTER TABLE chats ADD COLUMN provider TEXT DEFAULT 'agy'")
 
     # --- Settings ---
     def get_settings(self) -> dict[str, str]:
@@ -239,6 +245,7 @@ class AphelionDB:
     def create_chat(
         self,
         title: str = "New chat",
+        provider: str | None = None,
         model: str | None = None,
         effort: str | None = None,
         mode: str | None = None,
@@ -253,12 +260,13 @@ class AphelionDB:
         with self._lock, self._conn:
             self._conn.execute(
                 """
-                INSERT INTO chats (id, title, agy_conversation_id, model, effort, mode, prompt_id, system_prompt, created_at, updated_at, pinned)
-                VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 0)
+                INSERT INTO chats (id, title, agy_conversation_id, provider, model, effort, mode, prompt_id, system_prompt, created_at, updated_at, pinned)
+                VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                 """,
                 (
                     cid,
                     title.strip() or "New chat",
+                    provider or settings.get("default_provider", "agy"),
                     model or settings.get("default_model", "gemini-4-hydrogen-medium"),
                     effort or settings.get("default_effort", "medium"),
                     mode or settings.get("default_mode", "plan"),
@@ -275,6 +283,7 @@ class AphelionDB:
         allowed = {
             "title",
             "agy_conversation_id",
+            "provider",
             "model",
             "effort",
             "mode",
@@ -297,6 +306,20 @@ class AphelionDB:
         with self._lock, self._conn:
             cur = self._conn.execute("DELETE FROM chats WHERE id=?", (chat_id,))
             return cur.rowcount > 0
+
+    def delete_messages_from(self, chat_id: str, msg_id: str, inclusive: bool = True) -> int:
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT rowid FROM messages WHERE chat_id=? AND id=?", (chat_id, msg_id)
+            ).fetchone()
+            if not row:
+                return 0
+            op = ">=" if inclusive else ">"
+            cur = self._conn.execute(
+                f"DELETE FROM messages WHERE chat_id=? AND rowid {op} ?",
+                (chat_id, row["rowid"]),
+            )
+            return cur.rowcount
 
     # --- Messages ---
     def list_messages(self, chat_id: str) -> list[dict[str, Any]]:

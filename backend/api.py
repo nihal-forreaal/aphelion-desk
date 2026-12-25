@@ -1,4 +1,4 @@
-"""pywebview JavaScript API bridge for Aphelion."""
+"""pywebview JavaScript API bridge for Aphelion v2.0 (multi-provider + workspace IDE)."""
 
 from __future__ import annotations
 
@@ -10,11 +10,13 @@ from typing import Any
 
 import webview
 
+from backend import workspace as ws
 from backend.agy_bridge import AgyBridge, detect_clis
 from backend.db import AphelionDB
 from backend.discord_rpc import DiscordRPC
+from backend.providers import ExternalProviderRunner, get_provider_catalog
 
-MAX_INLINE_BYTES = 400 * 1024  # 400 KB inline text attachment cap
+MAX_INLINE_BYTES = 400 * 1024
 BINARY_EXTS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".svgz",
     ".pdf", ".zip", ".7z", ".rar", ".tar", ".gz", ".exe", ".dll", ".pyd",
@@ -27,6 +29,8 @@ class AphelionAPI:
     def __init__(self, db: AphelionDB, bridge: AgyBridge, rpc: DiscordRPC | None = None) -> None:
         self._db = db
         self._bridge = bridge
+        self._ext = ExternalProviderRunner()
+        self._term = ws.TerminalRunner()
         self._rpc = rpc
         self._window: webview.Window | None = None
         self._streaming_lock = threading.Lock()
@@ -34,6 +38,16 @@ class AphelionAPI:
         self._models_cache: list[dict[str, str]] = []
         self._sync_rpc_config()
         self._update_rpc("Ready to build", self._mode_label(db.get_settings().get("default_mode", "plan")))
+
+    def _attach_window(self, window: webview.Window) -> None:
+        self._window = window
+
+    def _shutdown(self) -> None:
+        self._term.stop()
+        self._ext.stop()
+        self._bridge.stop_session()
+        if self._rpc:
+            self._rpc.close()
 
     def _mode_label(self, mode: str) -> str:
         return "Build mode" if mode in ("accept-edits", "auto") else "Ask mode"
@@ -48,17 +62,13 @@ class AphelionAPI:
         )
 
     def _update_rpc(self, details: str, state: str) -> None:
-        if not self._rpc:
-            return
-        self._rpc.update(details, state)
+        if self._rpc:
+            self._rpc.update(details, state)
 
     def get_discord_status(self) -> dict[str, Any]:
         if not self._rpc:
             return {"enabled": False, "connected": False, "status": "Off", "has_client_id": False}
         return self._rpc.get_status()
-
-    def _attach_window(self, window: webview.Window) -> None:
-        self._window = window
 
     def _emit(self, payload: dict[str, Any]) -> None:
         win = self._window
@@ -92,13 +102,13 @@ class AphelionAPI:
             "chats": self._db.list_chats(""),
             "auth": {"cli_found": bool(self._bridge.cli_path()), "signed_in": False, "email": "", "method": ""},
             "models": cached_models,
+            "providers": get_provider_catalog(),
             "usage": cached_usage,
             "clis": detect_clis(),
             "discord": self.get_discord_status(),
         }
 
     def refresh_status(self) -> dict[str, Any]:
-        """Fast auth check (~0.5s); kicks off models & usage refresh in parallel."""
         auth = self._bridge.get_auth_status()
         if auth.get("signed_in"):
             def _fetch_models() -> None:
@@ -119,6 +129,7 @@ class AphelionAPI:
         return {
             "auth": auth,
             "models": self._models_cache,
+            "providers": get_provider_catalog(),
             "clis": detect_clis(),
         }
 
@@ -174,20 +185,55 @@ class AphelionAPI:
     def rename_chat(self, chat_id: str, title: str) -> dict[str, Any] | None:
         return self._db.update_chat(chat_id, title=title.strip()[:80] or "Untitled chat")
 
+    def toggle_pin_chat(self, chat_id: str) -> dict[str, Any] | None:
+        chat = self._db.get_chat(chat_id)
+        if not chat:
+            return None
+        return self._db.update_chat(chat_id, pinned=0 if chat.get("pinned") else 1)
+
     def delete_chat(self, chat_id: str) -> bool:
         return self._db.delete_chat(chat_id)
 
     def update_chat_options(self, chat_id: str, fields: dict[str, Any]) -> dict[str, Any] | None:
         return self._db.update_chat(chat_id, **(fields or {}))
 
+    def truncate_chat_from(self, chat_id: str, msg_id: str, inclusive: bool = True) -> dict[str, Any]:
+        self._db.delete_messages_from(chat_id, msg_id, inclusive=inclusive)
+        # Also reset session pointer when rewinding before latest turn so fresh context stays clean
+        chat = self._db.update_chat(chat_id, agy_conversation_id=None)
+        return {"chat": chat, "messages": self._db.list_messages(chat_id)}
+
+    def export_chat_markdown(self, chat_id: str) -> dict[str, Any]:
+        if not self._window:
+            return {"error": "Window unavailable."}
+        chat = self._db.get_chat(chat_id)
+        if not chat:
+            return {"error": "Chat not found."}
+        msgs = self._db.list_messages(chat_id)
+        safe_title = "".join(c for c in chat["title"] if c.isalnum() or c in (" ", "-", "_")).strip() or "chat"
+        save_path = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            save_filename=f"{safe_title}.md",
+            file_types=("Markdown (*.md)", "All files (*.*)"),
+        )
+        if not save_path:
+            return {"cancelled": True}
+        out_file = Path(save_path[0] if isinstance(save_path, (list, tuple)) else save_path)
+        lines = [f"# {chat['title']}", ""]
+        for m in msgs:
+            role_label = "You" if m["role"] == "user" else (m.get("meta", {}).get("model_label") or "Aphelion")
+            lines.append(f"## {role_label}")
+            lines.append("")
+            lines.append(m.get("content") or "")
+            lines.append("")
+        out_file.write_text("\n".join(lines), encoding="utf-8")
+        return {"ok": True, "path": str(out_file)}
+
     # --- Native pickers ---
     def pick_files(self) -> list[dict[str, Any]]:
         if not self._window:
             return []
-        result = self._window.create_file_dialog(
-            webview.OPEN_DIALOG,
-            allow_multiple=True,
-        )
+        result = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=True)
         if not result:
             return []
         out: list[dict[str, Any]] = []
@@ -204,15 +250,7 @@ class AphelionAPI:
                     content = p.read_text(encoding="utf-8", errors="replace")
                 except Exception:
                     is_text = False
-            out.append(
-                {
-                    "name": p.name,
-                    "path": str(p),
-                    "size": size,
-                    "is_text": is_text,
-                    "content": content,
-                }
-            )
+            out.append({"name": p.name, "path": str(p), "size": size, "is_text": is_text, "content": content})
         return out
 
     def pick_folder(self) -> str:
@@ -223,7 +261,62 @@ class AphelionAPI:
             return str(result[0])
         return ""
 
-    # --- Streaming messaging ---
+    # --- Workspace APIs (Files / Git / Terminal) ---
+    def _ws_dir(self) -> str:
+        return self._db.get_settings().get("workspace_dir") or ""
+
+    def ws_list_files(self, query: str = "") -> list[dict[str, Any]]:
+        return ws.list_files(self._ws_dir(), query)
+
+    def ws_read_file(self, rel_path: str) -> dict[str, Any]:
+        try:
+            return ws.read_file(self._ws_dir(), rel_path)
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_write_file(self, rel_path: str, content: str) -> dict[str, Any]:
+        try:
+            return ws.write_file(self._ws_dir(), rel_path, content)
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_open_explorer(self) -> bool:
+        return ws.open_in_explorer(self._ws_dir())
+
+    def ws_git_status(self) -> dict[str, Any]:
+        return ws.git_status(self._ws_dir())
+
+    def ws_git_diff(self, rel_path: str = "", staged: bool = False) -> dict[str, Any]:
+        try:
+            return ws.git_diff(self._ws_dir(), rel_path, staged)
+        except Exception as exc:
+            return {"diff": "", "error": str(exc)}
+
+    def ws_git_action(self, action: str, rel_path: str) -> dict[str, Any]:
+        try:
+            return ws.git_action(self._ws_dir(), action, rel_path)
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def ws_run_terminal(self, command: str) -> dict[str, Any]:
+        cmd = (command or "").strip()
+        if not cmd:
+            return {"error": "Enter a command."}
+        cwd = self._ws_dir()
+
+        def _chunk(text: str) -> None:
+            self._emit({"type": "term_chunk", "text": text})
+
+        def _done(code: int) -> None:
+            self._emit({"type": "term_done", "exit_code": code, "command": cmd})
+
+        self._term.run(cmd, cwd, _chunk, _done)
+        return {"started": True, "command": cmd}
+
+    def ws_stop_terminal(self) -> bool:
+        return self._term.stop()
+
+    # --- Streaming messaging (Google agy / Codex / Claude) ---
     def _compose_prompt(
         self,
         user_text: str,
@@ -251,53 +344,69 @@ class AphelionAPI:
     def send_message(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._streaming_lock:
             if self._is_streaming:
-                return {"error": "A response is already streaming."}
+                return {"error": "A reply is already streaming."}
             self._is_streaming = True
 
         try:
             content = str(payload.get("content") or "")
             attachments = payload.get("attachments") or []
-            model = str(payload.get("model") or self._db.get_settings().get("default_model") or "")
-            effort = str(payload.get("effort") or self._db.get_settings().get("default_effort") or "medium")
-            mode = str(payload.get("mode") or self._db.get_settings().get("default_mode") or "plan")
+            settings = self._db.get_settings()
+            provider = str(payload.get("provider") or settings.get("default_provider") or "agy")
+            model = str(payload.get("model") or settings.get("default_model") or "")
+            effort = str(payload.get("effort") or settings.get("default_effort") or "medium")
+            mode = str(payload.get("mode") or settings.get("default_mode") or "plan")
             chat_id = payload.get("chat_id")
+            skip_user_insert = bool(payload.get("retry_only"))
 
             chat = self._db.get_chat(chat_id) if chat_id else None
+            # If user switched provider inside an existing chat, start a fresh provider session
+            if chat and (chat.get("provider") or "agy") != provider:
+                chat = self._db.update_chat(chat["id"], provider=provider, agy_conversation_id=None) or chat
+
             is_first_turn = chat is None or not chat.get("agy_conversation_id")
             if chat is None:
                 title_src = content.strip() or (attachments[0]["name"] if attachments else "New chat")
                 title = " ".join(title_src.split())[:52]
-                chat = self._db.create_chat(title=title, model=model, effort=effort, mode=mode)
+                chat = self._db.create_chat(title=title, provider=provider, model=model, effort=effort, mode=mode)
             else:
-                chat = self._db.update_chat(chat["id"], model=model, effort=effort, mode=mode) or chat
+                chat = self._db.update_chat(chat["id"], provider=provider, model=model, effort=effort, mode=mode) or chat
 
             stored_attachments = [
-                {
-                    "name": a.get("name", "file"),
-                    "path": a.get("path", ""),
-                    "size": a.get("size", 0),
-                }
+                {"name": a.get("name", "file"), "path": a.get("path", ""), "size": a.get("size", 0)}
                 for a in attachments
             ]
-            user_msg = self._db.add_message(
-                chat["id"],
-                "user",
-                content or "(attached files)",
-                attachments=stored_attachments,
-            )
+            user_msg = None
+            if not skip_user_insert:
+                user_msg = self._db.add_message(
+                    chat["id"],
+                    "user",
+                    content or "(attached files)",
+                    attachments=stored_attachments,
+                )
 
-            full_prompt = self._compose_prompt(
-                content,
-                attachments,
-                chat.get("system_prompt") or "",
-                is_first_turn,
-            )
+            full_prompt = self._compose_prompt(content, attachments, chat.get("system_prompt") or "", is_first_turn)
+            # When retrying after truncate, rebuild context cleanly if provider session was reset
+            if skip_user_insert and not chat.get("agy_conversation_id"):
+                prior = self._db.list_messages(chat["id"])
+                hist = []
+                for pm in prior[-12:]:
+                    tag = "User" if pm["role"] == "user" else "Assistant"
+                    hist.append(f"{tag}: {pm['content']}")
+                if hist:
+                    full_prompt = (
+                        (f"<instructions>\n{chat.get('system_prompt', '').strip()}\n</instructions>\n\n" if (chat.get("system_prompt") or "").strip() else "")
+                        + "\n\n".join(hist)
+                    )
+
             assistant_msg_id = uuid.uuid4().hex
-            model_label = next(
-                (m["name"] for m in self._models_cache if m["id"] == model),
-                model or "Aphelion",
-            )
-            cwd = self._db.get_settings().get("workspace_dir") or ""
+            if provider == "agy":
+                model_label = next((m["name"] for m in self._models_cache if m["id"] == model), model or "Google")
+            elif provider == "codex":
+                model_label = "Codex" if model in ("", "default") else model
+            else:
+                model_label = "Claude" if model in ("", "default") else f"Claude {model.capitalize()}"
+
+            cwd = settings.get("workspace_dir") or ""
             conv_id = chat.get("agy_conversation_id")
             self._update_rpc("Thinking...", f"{model_label} · {self._mode_label(mode)}")
 
@@ -317,22 +426,19 @@ class AphelionAPI:
                             activities.append(entry)
                         self._emit({"type": "activity", "msg_id": assistant_msg_id, **entry})
 
-                    result = self._bridge.stream_turn(
-                        prompt=full_prompt,
-                        agy_conversation_id=conv_id,
-                        model=model,
-                        effort=effort,
-                        mode=mode,
-                        cwd=cwd,
-                        on_delta=_on_delta,
-                        on_activity=_on_activity,
-                    )
+                    if provider == "codex":
+                        result = self._ext.stream_codex(full_prompt, conv_id, model, mode, cwd, _on_delta, _on_activity)
+                    elif provider == "claude":
+                        result = self._ext.stream_claude(full_prompt, conv_id, model, mode, cwd, _on_delta, _on_activity)
+                    else:
+                        result = self._bridge.stream_turn(full_prompt, conv_id, model, effort, mode, cwd, _on_delta, _on_activity)
 
                     new_conv_id = result.get("conversation_id")
-                    if new_conv_id and new_conv_id != conv_id:
+                    if new_conv_id and new_conv_id != conv_id and self._db.get_chat(chat["id"]):
                         self._db.update_chat(chat["id"], agy_conversation_id=new_conv_id)
 
                     meta: dict[str, Any] = {
+                        "provider": provider,
                         "model": model,
                         "model_label": model_label,
                         "status": result.get("status", "SUCCESS"),
@@ -360,34 +466,18 @@ class AphelionAPI:
                             "activities": activities,
                             "meta": meta,
                         }
-                    self._emit(
-                        {
-                            "type": "done",
-                            "msg_id": assistant_msg_id,
-                            "agy_conversation_id": new_conv_id,
-                            "message": saved_msg,
-                        }
-                    )
+                    self._emit({
+                        "type": "done",
+                        "msg_id": assistant_msg_id,
+                        "agy_conversation_id": new_conv_id,
+                        "message": saved_msg,
+                    })
                 except Exception as exc:
-                    err_meta = {"model": model, "model_label": model_label, "status": "ERROR", "error": str(exc)}
+                    err_meta = {"provider": provider, "model": model, "model_label": model_label, "status": "ERROR", "error": str(exc)}
                     if self._db.get_chat(chat["id"]):
-                        saved_msg = self._db.add_message(
-                            chat["id"],
-                            "assistant",
-                            "",
-                            activities=activities,
-                            meta=err_meta,
-                            msg_id=assistant_msg_id,
-                        )
+                        saved_msg = self._db.add_message(chat["id"], "assistant", "", activities=activities, meta=err_meta, msg_id=assistant_msg_id)
                     else:
-                        saved_msg = {
-                            "id": assistant_msg_id,
-                            "chat_id": chat["id"],
-                            "role": "assistant",
-                            "content": "",
-                            "activities": activities,
-                            "meta": err_meta,
-                        }
+                        saved_msg = {"id": assistant_msg_id, "chat_id": chat["id"], "role": "assistant", "content": "", "activities": activities, "meta": err_meta}
                     self._emit({"type": "done", "msg_id": assistant_msg_id, "message": saved_msg})
                 finally:
                     with self._streaming_lock:
@@ -402,11 +492,7 @@ class AphelionAPI:
                         self._update_rpc("Ready to build", self._mode_label(s_after.get("default_mode", "plan")))
 
             threading.Thread(target=_worker, daemon=True).start()
-            return {
-                "chat": chat,
-                "user_message": user_msg,
-                "assistant_msg_id": assistant_msg_id,
-            }
+            return {"chat": chat, "user_message": user_msg, "assistant_msg_id": assistant_msg_id}
         except Exception as exc:
             with self._streaming_lock:
                 self._is_streaming = False
@@ -414,4 +500,5 @@ class AphelionAPI:
 
     def stop_stream(self) -> bool:
         self._bridge.stop_session()
+        self._ext.stop()
         return True

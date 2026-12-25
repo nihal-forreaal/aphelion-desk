@@ -48,7 +48,6 @@
 
       <nav class="chat-list" id="chat-list" aria-label="Chats"></nav>
 
-      <!-- Account Footer -->
       <div class="auth-panel" id="auth-panel">
         <div class="quota-bars" id="quota-bars" hidden></div>
         <div class="auth-row">
@@ -78,9 +77,8 @@
       </div>
     </aside>
 
-    <!-- Main Area -->
+    <!-- Main Chat Area -->
     <main class="workspace">
-      <!-- Minimal Top Bar -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn" id="btn-toggle-sidebar" title="Show sidebar" aria-label="Show sidebar">
@@ -93,30 +91,42 @@
         </div>
 
         <div class="topbar-right">
+          <button class="icon-btn" id="btn-export-chat" title="Export chat as Markdown" aria-label="Export chat" hidden>
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 15.5h12" />
+            </svg>
+          </button>
+
           <button class="folder-pill" id="btn-top-folder" title="Choose a project folder on your PC">
             <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 6.2A1.7 1.7 0 0 1 4.7 4.5h3.5l1.6 1.8h5.5A1.7 1.7 0 0 1 17 8v6.3a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 14.3V6.2z" />
             </svg>
             <span id="workspace-badge">Select folder</span>
           </button>
+
+          <button class="folder-pill workspace-toggle" id="btn-toggle-drawer" title="Files, Git changes & Terminal (Ctrl+E)">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="14" height="12" rx="2.5" />
+              <path d="M12.5 4v12" />
+            </svg>
+            <span>Workspace</span>
+          </button>
         </div>
       </header>
 
-      <!-- Sign-in Banner (only shown when signed out) -->
       <div class="auth-banner" id="auth-banner" hidden>
         <div class="auth-banner-copy">
           <strong>Sign in with Google to get started</strong>
-          <span>Uses your local Antigravity sign-in. No API keys needed.</span>
+          <span>Uses your local Antigravity sign-in. Or switch to Codex/Claude below.</span>
         </div>
         <button class="primary-btn" id="btn-banner-signin">Sign in</button>
       </div>
 
-      <!-- Messages Canvas -->
       <section class="chat-scroll" id="chat-scroll">
         <div class="chat-column" id="chat-column">
           <div class="empty-state" id="empty-state">
             <h1>What can I help you build?</h1>
-            <p class="empty-sub">Ask a question, drop a file, or pick a project folder to work together.</p>
+            <p class="empty-sub">Switch between Google, Codex, and Claude. Type <code>@</code> to attach files or <code>/</code> for commands.</p>
 
             <div class="starter-pills">
               <button class="starter-pill" data-prompt="Explain how async/await works in Python using a simple real-world example.">
@@ -154,15 +164,16 @@
         </svg>
       </button>
 
-      <!-- Codex-style Calm Rounded Composer -->
+      <!-- Codex-style Composer with @mention & /slash popups -->
       <footer class="composer-wrap">
         <div class="composer-shell" id="composer-shell">
+          <div class="autocomplete-menu" id="autocomplete-menu" hidden></div>
           <div class="drop-overlay" id="drop-overlay" hidden>Drop files here</div>
           <div class="attachment-strip" id="attachment-strip" hidden></div>
           <textarea
             id="composer-input"
             rows="1"
-            placeholder="Ask anything, or describe what to build..."
+            placeholder="Ask anything, @file to attach, or / for shortcuts..."
             spellcheck="true"
           ></textarea>
           <div class="composer-bar">
@@ -173,12 +184,10 @@
                 </svg>
               </button>
 
-              <!-- Simple 2-way Ask / Build toggle -->
               <div class="mode-toggle" role="group" aria-label="Chat mode">
                 <button type="button" class="mode-btn active" data-mode="plan" title="Safe mode — answers questions without changing your files">Ask</button>
                 <button type="button" class="mode-btn" data-mode="accept-edits" title="Builder mode — can edit files in your project folder">Build</button>
               </div>
-              <!-- Hidden select kept for state syncing -->
               <select id="mode-select" hidden aria-hidden="true">
                 <option value="plan">Ask</option>
                 <option value="accept-edits">Build</option>
@@ -187,9 +196,20 @@
             </div>
 
             <div class="composer-right">
+              <div class="select-wrap provider-wrap">
+                <select id="provider-select" aria-label="AI provider">
+                  <option value="agy">Google</option>
+                  <option value="codex">Codex</option>
+                  <option value="claude">Claude</option>
+                </select>
+                <svg class="select-caret" viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 6.2L8 9.7l3.5-3.5" />
+                </svg>
+              </div>
+
               <div class="select-wrap">
                 <select id="model-select" aria-label="Model">
-                  <option value="gemini-4-hydrogen-medium">Hydrogen · Medium</option>
+                  <option value="gemini-4-hydrogen-medium">Gemini Hydrogen (Medium)</option>
                 </select>
                 <svg class="select-caret" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4.5 6.2L8 9.7l3.5-3.5" />
@@ -213,9 +233,85 @@
         <div class="composer-footnote" id="status-line">Ready</div>
       </footer>
     </main>
+
+    <!-- Draggable Split Resizer -->
+    <div class="drawer-resizer" id="drawer-resizer" hidden title="Drag to resize"></div>
+
+    <!-- Collapsible Right Workspace Drawer (Files / Changes / Terminal) -->
+    <aside class="ws-drawer" id="ws-drawer" hidden>
+      <div class="drawer-header">
+        <div class="drawer-tabs" role="tablist">
+          <button type="button" class="drawer-tab active" data-tab="files">Files</button>
+          <button type="button" class="drawer-tab" data-tab="changes">Changes <span class="tab-count" id="changes-count" hidden>0</span></button>
+          <button type="button" class="drawer-tab" data-tab="terminal">Terminal</button>
+        </div>
+        <div class="drawer-actions">
+          <button class="icon-btn" id="btn-ws-refresh" title="Refresh workspace" aria-label="Refresh workspace">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.8 10a5.8 5.8 0 1 1-1.7-4.1" />
+              <path d="M15.8 4.2v3.3h-3.3" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-close-drawer" title="Close workspace" aria-label="Close workspace">×</button>
+        </div>
+      </div>
+
+      <!-- Files Tab -->
+      <div class="drawer-pane" id="pane-files">
+        <div class="pane-toolbar">
+          <input id="ws-file-search" type="text" placeholder="Filter files..." autocomplete="off" />
+          <button class="ghost-btn compact" id="btn-open-explorer" title="Open folder in Windows Explorer">Explorer</button>
+        </div>
+        <div class="file-list" id="ws-file-list"></div>
+        <div class="file-preview" id="ws-file-preview" hidden>
+          <div class="preview-head">
+            <span class="preview-path" id="ws-preview-path"></span>
+            <div class="preview-actions">
+              <button class="ghost-btn compact" id="btn-preview-attach">Attach</button>
+              <button class="ghost-btn compact" id="btn-preview-close">Close</button>
+            </div>
+          </div>
+          <pre id="ws-preview-code"></pre>
+        </div>
+      </div>
+
+      <!-- Changes (Git Diff) Tab -->
+      <div class="drawer-pane" id="pane-changes" hidden>
+        <div class="pane-toolbar">
+          <span class="git-branch" id="git-branch">No repo</span>
+          <button class="ghost-btn compact" id="btn-review-diff" title="Ask AI to review current changes">Review</button>
+        </div>
+        <div class="changes-list" id="git-changes-list"></div>
+        <div class="diff-viewer" id="git-diff-viewer">
+          <div class="pane-empty">Select a changed file to inspect its diff.</div>
+        </div>
+      </div>
+
+      <!-- Integrated Terminal Tab -->
+      <div class="drawer-pane" id="pane-terminal" hidden>
+        <div class="pane-toolbar quick-cmds">
+          <button class="quick-chip" data-cmd="git status">git status</button>
+          <button class="quick-chip" data-cmd="dir">dir</button>
+          <button class="quick-chip" data-cmd="npm test">npm test</button>
+          <div class="spacer"></div>
+          <button class="ghost-btn compact" id="btn-term-clear">Clear</button>
+        </div>
+        <pre class="term-output" id="term-output"></pre>
+        <div class="term-fix-bar" id="term-fix-bar" hidden>
+          <span id="term-exit-label">Command failed</span>
+          <button class="primary-btn compact" id="btn-term-fix">Ask AI to fix</button>
+        </div>
+        <div class="term-input-row">
+          <span class="term-prompt">&gt;</span>
+          <input id="term-input" type="text" placeholder="Run a command in your project folder..." autocomplete="off" />
+          <button class="ghost-btn compact" id="btn-term-run">Run</button>
+          <button class="ghost-btn compact danger" id="btn-term-stop" hidden>Stop</button>
+        </div>
+      </div>
+    </aside>
   </div>
 
-  <!-- Settings Modal (keeps all power features out of the way until needed) -->
+  <!-- Settings Modal -->
   <div class="modal-backdrop" id="settings-modal" hidden>
     <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       <div class="modal-header">
@@ -225,7 +321,7 @@
       <div class="modal-body stack">
         <div class="settings-section">
           <h3>Project folder</h3>
-          <p class="hint">Pick a folder on your PC so Aphelion can read and work on your files.</p>
+          <p class="hint">Pick a folder on your PC to enable Files, Git diff, Terminal, and @mentions.</p>
           <div class="inline-row">
             <input id="setting-workspace" type="text" readonly placeholder="No folder selected" />
             <button class="ghost-btn" id="btn-pick-workspace">Choose</button>
@@ -244,7 +340,7 @@
 
         <div class="settings-section">
           <h3>Thinking depth</h3>
-          <p class="hint">Higher depth thinks longer for tricky tasks.</p>
+          <p class="hint">Higher depth thinks longer for tricky tasks (Google models).</p>
           <div class="select-wrap full-width">
             <select id="effort-select" aria-label="Thinking depth">
               <option value="low">Quick (Low)</option>
@@ -274,7 +370,7 @@
 
         <div class="settings-section">
           <h3>Discord Rich Presence</h3>
-          <p class="hint">Show what you're doing on Discord. Paste a free App ID from discord.com/developers/applications (optional asset name: <code>aphelion</code>).</p>
+          <p class="hint">Paste a free App ID from discord.com/developers/applications (asset name: <code>aphelion</code>).</p>
           <div class="cli-row" style="margin-bottom:8px;">
             <span>Status</span>
             <span class="badge off" id="discord-status-badge">Off</span>
@@ -296,7 +392,7 @@
         </div>
 
         <div class="settings-section">
-          <h3>Connected tools</h3>
+          <h3>Connected AI tools</h3>
           <div class="cli-list" id="cli-list"></div>
         </div>
 
@@ -357,6 +453,27 @@
           <div class="spacer"></div>
           <button class="ghost-btn" data-close="rename-modal">Cancel</button>
           <button class="primary-btn" id="btn-confirm-rename">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Code Snippet Modal -->
+  <div class="modal-backdrop" id="save-file-modal" hidden>
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="save-file-modal-title">
+      <div class="modal-header">
+        <h2 id="save-file-modal-title">Save code to project</h2>
+        <button class="icon-btn" data-close="save-file-modal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body stack">
+        <label class="field">
+          <span>File path (relative to your project folder)</span>
+          <input id="save-file-input" type="text" placeholder="e.g. src/helper.py" />
+        </label>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button class="ghost-btn" data-close="save-file-modal">Cancel</button>
+          <button class="primary-btn" id="btn-confirm-save-file">Save file</button>
         </div>
       </div>
     </div>
