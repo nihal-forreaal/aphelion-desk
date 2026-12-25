@@ -271,6 +271,27 @@
     </div>
   </div>
 
+  <!-- Rename Chat Modal -->
+  <div class="modal-backdrop" id="rename-modal" hidden>
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+      <div class="modal-header">
+        <h2 id="rename-modal-title">Rename chat</h2>
+        <button class="icon-btn" data-close="rename-modal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body stack">
+        <label class="field">
+          <span>Title</span>
+          <input id="rename-input" type="text" maxlength="80" placeholder="Enter chat title" />
+        </label>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button class="ghost-btn" data-close="rename-modal">Cancel</button>
+          <button class="primary-btn" id="btn-confirm-rename">Save name</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast" hidden></div>
 

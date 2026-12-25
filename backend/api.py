@@ -31,7 +31,7 @@ class AphelionAPI:
         self._is_streaming = False
         self._models_cache: list[dict[str, str]] = []
 
-    def attach_window(self, window: webview.Window) -> None:
+    def _attach_window(self, window: webview.Window) -> None:
         self._window = window
 
     def _emit(self, payload: dict[str, Any]) -> None:
@@ -46,29 +46,52 @@ class AphelionAPI:
 
     # --- Bootstrap & Status ---
     def bootstrap(self) -> dict[str, Any]:
+        settings = self._db.get_settings()
+        cached_models = self._models_cache
+        if not cached_models and settings.get("cached_models_json"):
+            try:
+                cached_models = json.loads(settings["cached_models_json"])
+                self._models_cache = cached_models
+            except Exception:
+                cached_models = []
+        cached_usage: list[dict[str, Any]] = []
+        if settings.get("cached_usage_json"):
+            try:
+                cached_usage = json.loads(settings["cached_usage_json"])
+            except Exception:
+                cached_usage = []
         return {
-            "settings": self._db.get_settings(),
+            "settings": settings,
             "prompts": self._db.list_prompts(),
             "chats": self._db.list_chats(""),
             "auth": {"cli_found": bool(self._bridge.cli_path()), "signed_in": False, "email": "", "method": ""},
-            "models": self._models_cache,
-            "usage": [],
+            "models": cached_models,
+            "usage": cached_usage,
             "clis": detect_clis(),
         }
 
     def refresh_status(self) -> dict[str, Any]:
+        """Fast auth check (~0.5s); kicks off models & usage refresh in parallel."""
         auth = self._bridge.get_auth_status()
-        models: list[dict[str, str]] = []
-        usage: list[dict[str, Any]] = []
         if auth.get("signed_in"):
-            models = self._bridge.list_models()
-            if models:
-                self._models_cache = models
-            usage = self._bridge.get_usage()
+            def _fetch_models() -> None:
+                models = self._bridge.list_models()
+                if models:
+                    self._models_cache = models
+                    self._db.update_settings({"cached_models_json": json.dumps(models, ensure_ascii=False)})
+                    self._emit({"type": "models_updated", "models": models})
+
+            def _fetch_usage() -> None:
+                usage = self._bridge.get_usage()
+                if usage:
+                    self._db.update_settings({"cached_usage_json": json.dumps(usage, ensure_ascii=False)})
+                    self._emit({"type": "usage_updated", "usage": usage})
+
+            threading.Thread(target=_fetch_models, daemon=True).start()
+            threading.Thread(target=_fetch_usage, daemon=True).start()
         return {
             "auth": auth,
-            "models": models or self._models_cache,
-            "usage": usage,
+            "models": self._models_cache,
             "clis": detect_clis(),
         }
 

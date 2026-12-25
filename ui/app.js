@@ -16,6 +16,7 @@
     pendingAttachments: [],
     streaming: null, // { chatId, msgId, text, activities, elBody, elActivities, elDot }
     selectedPromptId: null,
+    renameChatId: null,
     searchQuery: "",
   };
 
@@ -563,7 +564,6 @@
       const live = await api().refresh_status();
       state.auth = live.auth || state.auth;
       if (live.models && live.models.length) state.models = live.models;
-      state.usage = live.usage || [];
       if (live.clis) state.clis = live.clis;
       renderAuth();
       renderModels();
@@ -698,6 +698,22 @@
         state.usage = [];
         renderAuth();
         showToast("Signed out");
+      }
+      return;
+    }
+
+    if (ev.type === "models_updated") {
+      if (Array.isArray(ev.models) && ev.models.length) {
+        state.models = ev.models;
+        renderModels();
+      }
+      return;
+    }
+
+    if (ev.type === "usage_updated") {
+      if (Array.isArray(ev.usage)) {
+        state.usage = ev.usage;
+        renderAuth();
       }
       return;
     }
@@ -850,13 +866,13 @@
           showToast("Chat deleted");
         } else if (btn.dataset.action === "rename") {
           const chat = state.chats.find((c) => c.id === cid);
-          const next = prompt("Rename chat:", chat ? chat.title : "");
-          if (next && next.trim()) {
-            await api().rename_chat(cid, next.trim());
-            state.chats = await api().list_chats(state.searchQuery);
-            if (state.activeChat && state.activeChat.id === cid) state.activeChat.title = next.trim();
-            renderChatList();
-          }
+          state.renameChatId = cid;
+          $("rename-input").value = chat ? chat.title : "";
+          $("rename-modal").hidden = false;
+          setTimeout(() => {
+            $("rename-input").focus();
+            $("rename-input").select();
+          }, 20);
         }
         return;
       }
@@ -1070,6 +1086,26 @@
       showToast("Settings saved");
     });
 
+    // Rename modal
+    const confirmRename = async () => {
+      const cid = state.renameChatId;
+      const next = $("rename-input").value.trim();
+      if (!cid || !next) return;
+      await api().rename_chat(cid, next);
+      state.chats = await api().list_chats(state.searchQuery);
+      if (state.activeChat && state.activeChat.id === cid) state.activeChat.title = next;
+      renderChatList();
+      closeModal("rename-modal");
+      showToast("Chat renamed");
+    };
+    $("btn-confirm-rename").addEventListener("click", confirmRename);
+    $("rename-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmRename();
+      }
+    });
+
     // Close modals
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => closeModal(btn.dataset.close));
@@ -1090,7 +1126,8 @@
         $("sidebar").classList.remove("collapsed");
         $("search-input").focus();
       } else if (e.key === "Escape") {
-        if (!$("prompt-modal").hidden) closeModal("prompt-modal");
+        if (!$("rename-modal").hidden) closeModal("rename-modal");
+        else if (!$("prompt-modal").hidden) closeModal("prompt-modal");
         else if (!$("settings-modal").hidden) closeModal("settings-modal");
         else if (state.streaming) api().stop_stream();
       }

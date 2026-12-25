@@ -36,7 +36,7 @@ def main() -> None:
         background_color="#131720",
         text_select=True,
     )
-    api.attach_window(window)
+    api._attach_window(window)
 
     def _on_closed() -> None:
         bridge.stop_session()
