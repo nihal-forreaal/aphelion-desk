@@ -361,7 +361,136 @@
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mode === activeMode || (activeMode === "auto" && btn.dataset.mode === "accept-edits"));
     });
+    renderModelPicker();
     renderAuth();
+  }
+
+  const MODEL_DESCS = {
+    "hydrogen": "Fast everyday coding & chat",
+    "helium": "Stronger reasoning for hard tasks",
+    "default": "Recommended default model",
+    "gpt-5.4-codex": "Latest flagship coding model",
+    "gpt-5.3-codex": "Fast & balanced coding model",
+    "gpt-5.1-codex-mini": "Quick lightweight edits",
+    "sonnet": "Balanced speed & intelligence",
+    "opus": "Deep reasoning & architecture",
+    "haiku": "Fastest lightweight replies",
+  };
+
+  const EFFORT_LABELS = { low: "Low", medium: "Medium", high: "High", xhigh: "Extra" };
+
+  function _agyBaseInfo(modelId) {
+    const m = String(modelId || "").match(/^(gemini-(?:4-)?(?:hydrogen|helium))(?:-(low|medium|high|xhigh))?$/i);
+    if (!m) return null;
+    const raw = m[1].toLowerCase();
+    const isHydrogen = raw.includes("hydrogen");
+    return {
+      family: isHydrogen ? "hydrogen" : "helium",
+      prefix: m[1],
+      title: isHydrogen ? "Gemini Hydrogen" : "Gemini Helium",
+      short: isHydrogen ? "Hydrogen" : "Helium",
+      effort: (m[2] || "medium").toLowerCase(),
+    };
+  }
+
+  function renderModelPicker() {
+    const triggerBtn = $("btn-model-picker");
+    const provLabel = $("model-trigger-provider");
+    const modelLabel = $("model-trigger-label");
+    if (!triggerBtn || !provLabel || !modelLabel) return;
+
+    const provs = state.providers && state.providers.length ? state.providers : DEFAULT_PROVIDERS;
+    const curProvObj = provs.find((p) => p.id === state.provider) || provs[0];
+    const curModelId = $("model-select").value || "";
+    const curModelOpt = $("model-select").options[$("model-select").selectedIndex];
+    const curModelName = curModelOpt ? curModelOpt.textContent : curModelId;
+
+    provLabel.textContent = curProvObj ? curProvObj.name : "Google";
+    const info = state.provider === "agy" ? _agyBaseInfo(curModelId) : null;
+    if (info) {
+      modelLabel.textContent = `${info.short} · ${EFFORT_LABELS[info.effort] || info.effort}`;
+    } else {
+      modelLabel.textContent = curModelName.replace(/^Claude\s+/i, "").replace(/^Codex\s+/i, "") || "Default";
+    }
+
+    // Provider tabs
+    $("mp-tabs").innerHTML = provs
+      .map(
+        (p) =>
+          `<button type="button" class="mp-tab ${p.id === state.provider ? "active" : ""}" data-prov="${escapeHtml(p.id)}" ${p.installed ? "" : "disabled"} title="${p.installed ? p.name : p.name + " CLI not installed"}">` +
+            escapeHtml(p.name) +
+          `</button>`
+      )
+      .join("");
+
+    const checkSvg = `<svg class="mp-check" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>`;
+
+    if (state.provider === "agy") {
+      // Group Google models cleanly into Hydrogen & Helium + separate Thinking depth bar
+      const list = state.models && state.models.length ? state.models : FALLBACK_AGY_MODELS;
+      const families = new Map();
+      for (const m of list) {
+        const fi = _agyBaseInfo(m.id);
+        if (fi && !families.has(fi.family)) {
+          families.set(fi.family, {
+            family: fi.family,
+            prefix: fi.prefix,
+            title: fi.title,
+            desc: MODEL_DESCS[fi.family] || "Gemini model",
+          });
+        }
+      }
+      const activeFamily = info ? info.family : "hydrogen";
+      const activeEffort = info ? info.effort : ($("effort-select").value || "medium");
+
+      if (families.size) {
+        $("mp-list").innerHTML = Array.from(families.values())
+          .map(
+            (f) =>
+              `<button type="button" class="mp-item ${f.family === activeFamily ? "active" : ""}" data-family="${escapeHtml(f.family)}" data-prefix="${escapeHtml(f.prefix)}">` +
+                `<span class="mp-item-copy"><span class="mp-item-name">${escapeHtml(f.title)}</span><span class="mp-item-desc">${escapeHtml(f.desc)}</span></span>` +
+                checkSvg +
+              `</button>`
+          )
+          .join("");
+        $("mp-effort-wrap").hidden = false;
+        document.querySelectorAll(".mp-effort-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.effort === activeEffort);
+        });
+      } else {
+        $("mp-list").innerHTML = list
+          .map(
+            (m) =>
+              `<button type="button" class="mp-item ${m.id === curModelId ? "active" : ""}" data-model="${escapeHtml(m.id)}">` +
+                `<span class="mp-item-copy"><span class="mp-item-name">${escapeHtml(m.name)}</span></span>` +
+                checkSvg +
+              `</button>`
+          )
+          .join("");
+        $("mp-effort-wrap").hidden = true;
+      }
+    } else {
+      const models = (curProvObj && curProvObj.models) || [{ id: "default", name: "Default" }];
+      $("mp-list").innerHTML = models
+        .map(
+          (m) =>
+            `<button type="button" class="mp-item ${m.id === curModelId ? "active" : ""}" data-model="${escapeHtml(m.id)}">` +
+              `<span class="mp-item-copy"><span class="mp-item-name">${escapeHtml(m.name)}</span><span class="mp-item-desc">${escapeHtml(MODEL_DESCS[m.id] || "")}</span></span>` +
+              checkSvg +
+            `</button>`
+        )
+        .join("");
+      $("mp-effort-wrap").hidden = true;
+    }
+  }
+
+  function setModelPopoverOpen(open) {
+    const pop = $("model-popover");
+    const btn = $("btn-model-picker");
+    if (!pop || !btn) return;
+    pop.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) renderModelPicker();
   }
 
   function renderActivePromptLabel() {
@@ -1265,8 +1394,8 @@
       }
       await api().update_settings(updates);
       if (state.activeChatId) await api().update_chat_options(state.activeChatId, chatUpdates);
+      renderModelPicker();
     });
-
     // Mode toggle & folder pill
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -1518,13 +1647,64 @@
     document.querySelectorAll("[data-close]").forEach((btn) => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
     document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) bd.hidden = true; }));
 
+    // Unified Model & Provider Popover events
+    $("btn-model-picker").addEventListener("click", (e) => {
+      e.stopPropagation();
+      setModelPopoverOpen($("model-popover").hidden);
+    });
+    $("mp-tabs").addEventListener("click", async (e) => {
+      const tab = e.target.closest(".mp-tab");
+      if (!tab || tab.disabled) return;
+      const prov = tab.dataset.prov;
+      state.provider = prov;
+      state.settings.default_provider = prov;
+      $("provider-select").value = prov;
+      await api().update_settings({ default_provider: prov });
+      renderProvidersAndModels();
+    });
+    $("mp-list").addEventListener("click", async (e) => {
+      const item = e.target.closest(".mp-item");
+      if (!item) return;
+      if (item.dataset.family && state.provider === "agy") {
+        const eff = ($("effort-select").value || "medium").toLowerCase();
+        const candidate = `${item.dataset.prefix}-${eff}`;
+        const list = state.models && state.models.length ? state.models : FALLBACK_AGY_MODELS;
+        const match = list.find((m) => m.id === candidate) || list.find((m) => m.id.startsWith(item.dataset.prefix));
+        if (match) {
+          $("model-select").value = match.id;
+          $("model-select").dispatchEvent(new Event("change"));
+          renderModelPicker();
+        }
+      } else if (item.dataset.model) {
+        $("model-select").value = item.dataset.model;
+        $("model-select").dispatchEvent(new Event("change"));
+        renderModelPicker();
+      }
+      setModelPopoverOpen(false);
+    });
+    $("mp-effort-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".mp-effort-btn");
+      if (!btn) return;
+      const eff = btn.dataset.effort;
+      $("effort-select").value = eff;
+      $("effort-select").dispatchEvent(new Event("change"));
+      renderModelPicker();
+    });
+    document.addEventListener("click", (e) => {
+      const picker = $("model-picker");
+      if (picker && !$("model-popover").hidden && !picker.contains(e.target)) {
+        setModelPopoverOpen(false);
+      }
+    });
+
     // Global shortcuts
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); startNewChatDraft(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("sidebar").classList.remove("collapsed"); $("search-input").focus(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "e") { e.preventDefault(); toggleDrawer(); }
       else if (e.key === "Escape") {
-        if (!$("save-file-modal").hidden) closeModal("save-file-modal");
+        if (!$("model-popover").hidden) setModelPopoverOpen(false);
+        else if (!$("save-file-modal").hidden) closeModal("save-file-modal");
         else if (!$("rename-modal").hidden) closeModal("rename-modal");
         else if (!$("prompt-modal").hidden) closeModal("prompt-modal");
         else if (!$("settings-modal").hidden) closeModal("settings-modal");
@@ -1535,6 +1715,7 @@
 
   function init() {
     wireEvents();
+    renderModelPicker();
     updateSendButtonState();
     if (window.pywebview && window.pywebview.api) loadBootstrap();
     else window.addEventListener("pywebviewready", loadBootstrap, { once: true });

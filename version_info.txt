@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 1, 0, 0),
-    prodvers=(2, 1, 0, 0),
+    filevers=(2, 2, 0, 0),
+    prodvers=(2, 2, 0, 0),
     mask=0x3F,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
           [
             StringStruct(u'CompanyName', u'nihal-forreaal'),
             StringStruct(u'FileDescription', u'Aphelion AI Coding Studio'),
-            StringStruct(u'FileVersion', u'2.1.0.0'),
+            StringStruct(u'FileVersion', u'2.2.0.0'),
             StringStruct(u'InternalName', u'Aphelion'),
             StringStruct(u'LegalCopyright', u'Copyright (c) 2026 nihal-forreaal'),
             StringStruct(u'OriginalFilename', u'Aphelion.exe'),
             StringStruct(u'ProductName', u'Aphelion'),
-            StringStruct(u'ProductVersion', u'2.1.0'),
+            StringStruct(u'ProductVersion', u'2.2.0'),
           ]
         )
       ]

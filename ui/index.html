@@ -196,24 +196,42 @@
             </div>
 
             <div class="composer-right">
-              <div class="select-wrap provider-wrap">
-                <select id="provider-select" aria-label="AI provider">
+              <div class="model-picker" id="model-picker">
+                <button type="button" class="model-trigger" id="btn-model-picker" aria-haspopup="dialog" aria-expanded="false">
+                  <span class="model-trigger-provider" id="model-trigger-provider">Google</span>
+                  <span class="model-trigger-sep" aria-hidden="true"></span>
+                  <span class="model-trigger-label" id="model-trigger-label">Hydrogen · Medium</span>
+                  <svg class="model-trigger-caret" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 6.2L8 9.7l3.5-3.5" />
+                  </svg>
+                </button>
+
+                <div class="model-popover" id="model-popover" role="dialog" aria-label="Choose AI provider and model" hidden>
+                  <div class="mp-tabs" id="mp-tabs" role="tablist"></div>
+                  <div class="mp-divider"></div>
+                  <div class="mp-section-label">Model</div>
+                  <div class="mp-list" id="mp-list"></div>
+                  <div class="mp-effort-wrap" id="mp-effort-wrap">
+                    <div class="mp-divider"></div>
+                    <div class="mp-section-label">Thinking depth</div>
+                    <div class="mp-effort-bar" id="mp-effort-bar">
+                      <button type="button" class="mp-effort-btn" data-effort="low">Low</button>
+                      <button type="button" class="mp-effort-btn" data-effort="medium">Medium</button>
+                      <button type="button" class="mp-effort-btn" data-effort="high">High</button>
+                      <button type="button" class="mp-effort-btn" data-effort="xhigh">Extra</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hidden native selects kept synced for state & accessibility -->
+                <select id="provider-select" hidden aria-hidden="true">
                   <option value="agy">Google</option>
                   <option value="codex">Codex</option>
                   <option value="claude">Claude</option>
                 </select>
-                <svg class="select-caret" viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4.5 6.2L8 9.7l3.5-3.5" />
-                </svg>
-              </div>
-
-              <div class="select-wrap">
-                <select id="model-select" aria-label="Model">
+                <select id="model-select" hidden aria-hidden="true">
                   <option value="gemini-4-hydrogen-medium">Gemini Hydrogen (Medium)</option>
                 </select>
-                <svg class="select-caret" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4.5 6.2L8 9.7l3.5-3.5" />
-                </svg>
               </div>
 
               <button class="send-btn stop" id="btn-stop" hidden title="Stop (Esc)">
