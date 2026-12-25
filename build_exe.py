@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.resolve()
 ICON = ROOT / "ui" / "aphelion.ico"
+VERSION_FILE = ROOT / "version_info.txt"
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 
@@ -29,6 +30,8 @@ def main() -> None:
         "Aphelion",
         "--icon",
         str(ICON),
+        "--version-file",
+        str(VERSION_FILE),
         "--add-data",
         f"{ROOT / 'ui'};ui",
         "--hidden-import",
