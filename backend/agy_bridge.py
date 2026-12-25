@@ -222,7 +222,8 @@ class AgyBridge:
             ]
             if model:
                 args += ["--model", model]
-            if effort:
+            has_effort_suffix = bool(re.search(r"-(none|low|medium|high|xhigh|max)$", model or ""))
+            if effort and not has_effort_suffix:
                 args += ["--effort", effort]
             if mode in ("plan", "accept-edits", "auto"):
                 args += ["--mode", mode]

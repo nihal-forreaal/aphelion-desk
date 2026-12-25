@@ -285,6 +285,7 @@
     const actionBtn = $("btn-auth-action");
     const banner = $("auth-banner");
     const quotaEl = $("quota-bars");
+    const avatar = $("auth-avatar");
 
     dot.className = "status-dot";
     if (!state.auth.cli_found) {
@@ -292,6 +293,7 @@
       email.textContent = "agy CLI not found";
       sub.textContent = "Install Antigravity CLI to sign in";
       actionBtn.textContent = "Check";
+      avatar.textContent = "!";
       banner.hidden = false;
       quotaEl.hidden = true;
       return;
@@ -302,12 +304,15 @@
       email.textContent = state.auth.email || "Google connected";
       sub.textContent = state.auth.method || "Google OAuth session";
       actionBtn.textContent = "Sign out";
+      const ch = (state.auth.email || "G").trim().charAt(0).toUpperCase();
+      avatar.textContent = ch || "G";
       banner.hidden = true;
     } else {
       dot.classList.add("warn");
       email.textContent = "Not signed in";
       sub.textContent = "Sign in with Google via agy";
       actionBtn.textContent = "Sign in";
+      avatar.textContent = "?";
       banner.hidden = false;
     }
 
@@ -337,10 +342,14 @@
     const list = state.models && state.models.length
       ? state.models
       : [
+          { id: "gemini-4-hydrogen-low", name: "Gemini Hydrogen (Low)" },
           { id: "gemini-4-hydrogen-medium", name: "Gemini Hydrogen (Medium)" },
           { id: "gemini-4-hydrogen-high", name: "Gemini Hydrogen (High)" },
+          { id: "gemini-4-hydrogen-xhigh", name: "Gemini Hydrogen (XHigh)" },
+          { id: "gemini-helium-low", name: "Gemini Helium (Low)" },
           { id: "gemini-helium-medium", name: "Gemini Helium (Medium)" },
           { id: "gemini-helium-high", name: "Gemini Helium (High)" },
+          { id: "gemini-helium-xhigh", name: "Gemini Helium (XHigh)" },
         ];
     sel.innerHTML = list
       .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`)
@@ -477,7 +486,13 @@
     const head = document.createElement("div");
     head.className = "msg-assistant-head";
     const modelName = (msg.meta && msg.meta.model_label) || "Aphelion";
-    head.innerHTML = `<span class="msg-assistant-dot"></span><span>${escapeHtml(modelName)}</span>`;
+    head.innerHTML =
+      `<span class="msg-assistant-badge" aria-hidden="true">` +
+        `<svg viewBox="0 0 20 20" width="13" height="13">` +
+          `<ellipse cx="10" cy="10" rx="7" ry="2.9" transform="rotate(-28 10 10)" fill="none" stroke="#66A8FF" stroke-width="1.5" />` +
+          `<circle cx="10" cy="10" r="2.1" fill="#DCEBFF" />` +
+        `</svg>` +
+      `</span><span>${escapeHtml(modelName)}</span>`;
     wrap.appendChild(head);
 
     const acts = document.createElement("div");
@@ -547,6 +562,8 @@
       renderModels();
       renderActivePromptLabel();
       renderWorkspaceBadge();
+      updateComposerHint();
+      updateSendButtonState();
       renderChatList();
       renderMessages();
 
@@ -615,7 +632,7 @@
     }
 
     const attachments = state.pendingAttachments.slice();
-    const model = $("model-select").value;
+    const model = $("model-select").value || state.settings.default_model || "gemini-4-hydrogen-medium";
     const effort = $("effort-select").value;
     const mode = $("mode-select").value;
 
@@ -623,6 +640,7 @@
     autoResizeComposer();
     state.pendingAttachments = [];
     renderAttachments();
+    updateSendButtonState();
 
     try {
       const started = await api().send_message({
@@ -659,8 +677,8 @@
       const node = createMessageNode(placeholder);
       const elBody = node.querySelector(".msg-body");
       elBody.classList.add("cursor-blink");
-      const elDot = node.querySelector(".msg-assistant-dot");
-      elDot.classList.add("streaming");
+      const elDot = node.querySelector(".msg-assistant-badge");
+      if (elDot) elDot.classList.add("streaming");
       const elMeta = node.querySelector(".msg-meta");
       if (elMeta) elMeta.remove();
       $("messages").appendChild(node);
@@ -746,7 +764,7 @@
 
     if (ev.type === "done") {
       st.elBody.classList.remove("cursor-blink");
-      st.elDot.classList.remove("streaming");
+      if (st.elDot) st.elDot.classList.remove("streaming");
       const finalMsg = ev.message || {
         id: st.msgId,
         role: "assistant",
@@ -841,11 +859,36 @@
   }
 
   // --- Event wiring ---
+  function updateSendButtonState() {
+    const hasText = Boolean($("composer-input").value.trim()) || state.pendingAttachments.length > 0;
+    $("btn-send").disabled = !hasText && !state.streaming;
+  }
+
+  function updateComposerHint() {
+    const hint = $("composer-hint");
+    if (!hint) return;
+    hint.textContent = state.settings.send_on_enter !== "false"
+      ? "Enter to send · Shift+Enter newline"
+      : "Ctrl+Enter to send";
+  }
+
   function wireEvents() {
     $("btn-new-chat").addEventListener("click", startNewChatDraft);
     $("btn-toggle-sidebar").addEventListener("click", () => {
       $("sidebar").classList.toggle("collapsed");
     });
+    const railToggle = $("btn-toggle-sidebar-rail");
+    if (railToggle) {
+      railToggle.addEventListener("click", () => {
+        $("sidebar").classList.add("collapsed");
+      });
+    }
+    $("chat-scroll").addEventListener("scroll", () => {
+      const s = $("chat-scroll");
+      const dist = s.scrollHeight - s.scrollTop - s.clientHeight;
+      $("btn-scroll-bottom").hidden = dist < 180;
+    });
+    $("btn-scroll-bottom").addEventListener("click", () => scrollToBottom(true));
 
     $("search-input").addEventListener("input", async (e) => {
       state.searchQuery = e.target.value;
@@ -880,22 +923,54 @@
       if (item) openChat(item.dataset.id);
     });
 
-    // Model / effort / mode persistence
-    for (const [id, key] of [
-      ["model-select", "default_model"],
-      ["effort-select", "default_effort"],
-      ["mode-select", "default_mode"],
-    ]) {
-      $(id).addEventListener("change", async (e) => {
-        const val = e.target.value;
-        state.settings[key] = val;
-        await api().update_settings({ [key]: val });
-        if (state.activeChatId) {
-          const chatField = key.replace("default_", "");
-          await api().update_chat_options(state.activeChatId, { [chatField]: val });
+    // Model / effort / mode persistence (keep model suffix & effort dropdown synced)
+    const EFFORT_RE = /-(low|medium|high|xhigh)$/;
+    $("model-select").addEventListener("change", async (e) => {
+      const val = e.target.value;
+      state.settings.default_model = val;
+      const m = val.match(EFFORT_RE);
+      const updates = { default_model: val };
+      const chatUpdates = { model: val };
+      if (m) {
+        $("effort-select").value = m[1];
+        state.settings.default_effort = m[1];
+        updates.default_effort = m[1];
+        chatUpdates.effort = m[1];
+      }
+      await api().update_settings(updates);
+      if (state.activeChatId) {
+        await api().update_chat_options(state.activeChatId, chatUpdates);
+      }
+    });
+    $("effort-select").addEventListener("change", async (e) => {
+      const eff = e.target.value;
+      state.settings.default_effort = eff;
+      const updates = { default_effort: eff };
+      const chatUpdates = { effort: eff };
+      const curModel = $("model-select").value || "";
+      if (EFFORT_RE.test(curModel)) {
+        const candidate = curModel.replace(EFFORT_RE, `-${eff}`);
+        const exists = Array.from($("model-select").options).some((o) => o.value === candidate);
+        if (exists) {
+          $("model-select").value = candidate;
+          state.settings.default_model = candidate;
+          updates.default_model = candidate;
+          chatUpdates.model = candidate;
         }
-      });
-    }
+      }
+      await api().update_settings(updates);
+      if (state.activeChatId) {
+        await api().update_chat_options(state.activeChatId, chatUpdates);
+      }
+    });
+    $("mode-select").addEventListener("change", async (e) => {
+      const val = e.target.value;
+      state.settings.default_mode = val;
+      await api().update_settings({ default_mode: val });
+      if (state.activeChatId) {
+        await api().update_chat_options(state.activeChatId, { mode: val });
+      }
+    });
 
     // Auth controls
     const handleAuthAction = async () => {
@@ -919,13 +994,17 @@
       card.addEventListener("click", () => {
         $("composer-input").value = card.dataset.prompt || "";
         autoResizeComposer();
+        updateSendButtonState();
         $("composer-input").focus();
       });
     });
 
     // Composer input & send/stop
     const input = $("composer-input");
-    input.addEventListener("input", autoResizeComposer);
+    input.addEventListener("input", () => {
+      autoResizeComposer();
+      updateSendButtonState();
+    });
     input.addEventListener("keydown", (e) => {
       const sendOnEnter = state.settings.send_on_enter !== "false";
       if (e.key === "Enter" && !e.shiftKey && sendOnEnter) {
@@ -952,6 +1031,7 @@
           }
         }
         renderAttachments();
+        updateSendButtonState();
       }
     });
 
@@ -960,6 +1040,7 @@
       if (btn) {
         state.pendingAttachments.splice(Number(btn.dataset.removeIdx), 1);
         renderAttachments();
+        updateSendButtonState();
       }
     });
 
@@ -995,6 +1076,7 @@
         });
       }
       renderAttachments();
+      updateSendButtonState();
     });
 
     // Copy buttons (code blocks & messages)
@@ -1082,6 +1164,7 @@
       };
       state.settings = await api().update_settings(updates);
       renderWorkspaceBadge();
+      updateComposerHint();
       closeModal("settings-modal");
       showToast("Settings saved");
     });
@@ -1137,6 +1220,7 @@
   // Boot once pywebview bridge is ready
   function init() {
     wireEvents();
+    updateSendButtonState();
     if (window.pywebview && window.pywebview.api) {
       loadBootstrap();
     } else {

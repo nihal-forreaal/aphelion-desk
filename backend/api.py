@@ -305,14 +305,24 @@ class AphelionAPI:
                     if result.get("error"):
                         meta["error"] = result["error"]
 
-                    saved_msg = self._db.add_message(
-                        chat["id"],
-                        "assistant",
-                        result.get("response") or "",
-                        activities=activities,
-                        meta=meta,
-                        msg_id=assistant_msg_id,
-                    )
+                    if self._db.get_chat(chat["id"]):
+                        saved_msg = self._db.add_message(
+                            chat["id"],
+                            "assistant",
+                            result.get("response") or "",
+                            activities=activities,
+                            meta=meta,
+                            msg_id=assistant_msg_id,
+                        )
+                    else:
+                        saved_msg = {
+                            "id": assistant_msg_id,
+                            "chat_id": chat["id"],
+                            "role": "assistant",
+                            "content": result.get("response") or "",
+                            "activities": activities,
+                            "meta": meta,
+                        }
                     self._emit(
                         {
                             "type": "done",
@@ -322,14 +332,25 @@ class AphelionAPI:
                         }
                     )
                 except Exception as exc:
-                    saved_msg = self._db.add_message(
-                        chat["id"],
-                        "assistant",
-                        "",
-                        activities=activities,
-                        meta={"model": model, "model_label": model_label, "status": "ERROR", "error": str(exc)},
-                        msg_id=assistant_msg_id,
-                    )
+                    err_meta = {"model": model, "model_label": model_label, "status": "ERROR", "error": str(exc)}
+                    if self._db.get_chat(chat["id"]):
+                        saved_msg = self._db.add_message(
+                            chat["id"],
+                            "assistant",
+                            "",
+                            activities=activities,
+                            meta=err_meta,
+                            msg_id=assistant_msg_id,
+                        )
+                    else:
+                        saved_msg = {
+                            "id": assistant_msg_id,
+                            "chat_id": chat["id"],
+                            "role": "assistant",
+                            "content": "",
+                            "activities": activities,
+                            "meta": err_meta,
+                        }
                     self._emit({"type": "done", "msg_id": assistant_msg_id, "message": saved_msg})
                 finally:
                     with self._streaming_lock:
